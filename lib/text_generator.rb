@@ -1,0 +1,72 @@
+module NanoLLM
+  class TextGenerator
+    def initialize(model:, seed: 42, context_length: nil)
+      raise ArgumentError, "model must respond to forward and vocab_size" unless model.respond_to?(:forward) && model.respond_to?(:vocab_size)
+      if context_length && (!context_length.is_a?(Integer) || !context_length.positive?)
+        raise ArgumentError, "context_length must be a positive integer"
+      end
+      @model = model
+      @random = Random.new(seed)
+      @context_length = context_length
+    end
+
+    # Returns the prompt followed by up to max_new_tokens generated token IDs.
+    # strategy: :greedy or :sample. top_k restricts sampling to the highest logits.
+    def generate(prompt:, max_new_tokens:, strategy: :greedy, temperature: 1.0,
+                 top_k: nil, eos_token_id: nil)
+      validate_prompt!(prompt)
+      raise ArgumentError, "max_new_tokens must be a non-negative integer" unless max_new_tokens.is_a?(Integer) && max_new_tokens >= 0
+      raise ArgumentError, "strategy must be :greedy or :sample" unless %i[greedy sample].include?(strategy)
+      unless temperature.is_a?(Numeric) && temperature.finite? && temperature.positive?
+        raise ArgumentError, "temperature must be a positive finite number"
+      end
+      if top_k && (!top_k.is_a?(Integer) || !top_k.positive? || top_k > @model.vocab_size)
+        raise ArgumentError, "top_k must be an integer between 1 and vocab_size"
+      end
+      if !eos_token_id.nil? && (!eos_token_id.is_a?(Integer) || eos_token_id < 0 || eos_token_id >= @model.vocab_size)
+        raise ArgumentError, "eos_token_id must be within the model vocabulary"
+      end
+
+      generated = prompt.dup
+      max_new_tokens.times do
+        context = @context_length ? generated.last(@context_length) : generated
+        logits = @model.forward(context)
+        row = logits.is_a?(Array) && logits.last
+        validate_logits!(row)
+        next_id = strategy == :greedy ? row.each_with_index.max_by { |value, _index| value }[1] : sample(row, temperature, top_k)
+        generated << next_id
+        break if !eos_token_id.nil? && next_id == eos_token_id
+      end
+      generated
+    end
+
+    private
+
+    def validate_prompt!(prompt)
+      unless prompt.is_a?(Array) && !prompt.empty? && prompt.all? { |id| id.is_a?(Integer) && id >= 0 && id < @model.vocab_size }
+        raise ArgumentError, "prompt must be a non-empty array of token IDs within the model vocabulary"
+      end
+    end
+
+    def validate_logits!(row)
+      unless row.is_a?(Array) && row.length == @model.vocab_size && row.all? { |value| value.is_a?(Numeric) && value.finite? }
+        raise ArgumentError, "model must return finite logits matching vocab_size"
+      end
+    end
+
+    def sample(logits, temperature, top_k)
+      candidates = logits.each_with_index.to_a
+      candidates = candidates.sort_by { |value, _index| -value }.first(top_k) if top_k
+      max_logit = candidates.map(&:first).max
+      weights = candidates.map { |value, _index| Math.exp((value - max_logit) / temperature) }
+      total = weights.sum
+      threshold = @random.rand * total
+      cumulative = 0.0
+      candidates.each_with_index do |(_value, token_id), index|
+        cumulative += weights[index]
+        return token_id if threshold < cumulative
+      end
+      candidates.last[1]
+    end
+  end
+end
