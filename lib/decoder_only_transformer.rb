@@ -5,8 +5,6 @@ module NanoLLM
   class DecoderOnlyTransformer
     attr_reader :vocab_size, :embedding_dim, :blocks, :output_projection
 
-
-
     def initialize(vocab_size:, embedding_dim:, embedding:, positional_encoding:, blocks:, seed: 42)
       unless [vocab_size, embedding_dim].all? { |n| n.is_a?(Integer) && n.positive? }
         raise ArgumentError, "vocab_size and embedding_dim must be positive integers"
@@ -14,21 +12,15 @@ module NanoLLM
       raise ArgumentError, "embedding must respond to lookup" unless embedding.respond_to?(:lookup)
       raise ArgumentError, "positional_encoding must respond to at" unless positional_encoding.respond_to?(:at)
       raise ArgumentError, "blocks must be a non-empty array of forward components" unless blocks.is_a?(Array) && !blocks.empty? && blocks.all? { |b| b.respond_to?(:forward) }
-
-      @vocab_size = vocab_size
-      @embedding_dim = embedding_dim
-      @embedding = embedding
-      @positional_encoding = positional_encoding
-      @blocks = blocks
+      @vocab_size, @embedding_dim = vocab_size, embedding_dim
+      @embedding, @positional_encoding, @blocks = embedding, positional_encoding, blocks
       @final_norm = LayerNorm.new(dim: embedding_dim)
       random = Random.new(seed)
       limit = Math.sqrt(6.0 / (embedding_dim + vocab_size))
       weights = Array.new(embedding_dim) { Array.new(vocab_size) { random.rand * 2 * limit - limit } }
       @output_projection = Linear.new(input_dim: embedding_dim, output_dim: vocab_size, weights: weights, bias: Array.new(vocab_size, 0.0))
-      @last_hidden_states = nil
     end
 
-    # Returns logits with shape [sequence_length, vocab_size].
     def forward(token_ids)
       validate_token_ids!(token_ids)
       vectors = token_ids.each_with_index.map do |id, position|
@@ -38,47 +30,89 @@ module NanoLLM
         validate_vector!(position_vector, "positional encoding")
         token_vector.each_with_index.map { |value, i| value + position_vector[i] }
       end
-
+      @block_inputs = []
       @blocks.each do |block|
+        @block_inputs << vectors.map(&:dup)
         vectors = block.forward(vectors)
         validate_sequence!(vectors, token_ids.length, "transformer block")
       end
-
-      vectors = @final_norm.forward(vectors)
-      @last_hidden_states = vectors.map(&:dup)
-      @output_projection.forward(vectors)
+      @pre_final_norm = vectors.map(&:dup)
+      @final_hidden_states = @final_norm.forward(vectors)
+      @last_token_ids = token_ids.dup
+      @output_projection.forward(@final_hidden_states)
     end
 
-    # Backpropagates gradients through the vocabulary projection only.
-    # Call forward(token_ids) first to cache the normalized hidden states.
-    # Returns gradients for the projection parameters and hidden states.
+    # Full gradient path: vocabulary projection -> final norm -> blocks -> embeddings.
     def backward(logit_gradient)
-      raise ArgumentError, "forward must be called before backward" unless @last_hidden_states
-      unless logit_gradient.is_a?(Array) && logit_gradient.length == @last_hidden_states.length &&
-             logit_gradient.all? { |row| row.is_a?(Array) && row.length == @vocab_size && row.all? { |v| v.is_a?(Numeric) && v.finite? } }
-        raise ArgumentError, "logit_gradient must have shape [sequence_length, #{@vocab_size}] and finite numeric values"
+      raise ArgumentError, "forward must be called before backward" unless @last_token_ids
+      projection = @output_projection.backward(@final_hidden_states, logit_gradient)
+      unless @embedding.respond_to?(:weights) && @blocks.all? { |block| block.respond_to?(:backward) && block.respond_to?(:attention) && block.respond_to?(:feed_forward) && block.respond_to?(:norm1) && block.respond_to?(:norm2) }
+        return projection
       end
 
-      @output_projection.backward(@last_hidden_states, logit_gradient)
+      final_norm = @final_norm.backward(@pre_final_norm, projection[:input_gradient])
+      upstream = final_norm[:input_gradient]
+      block_gradients = Array.new(@blocks.length)
+      (@blocks.length - 1).downto(0) do |index|
+        block_gradients[index] = @blocks[index].backward(@block_inputs[index], upstream)
+        upstream = block_gradients[index][:input_gradient]
+      end
+      embedding_gradient = Array.new(@vocab_size) { Array.new(@embedding_dim, 0.0) }
+      @last_token_ids.each_with_index do |token_id, position|
+        @embedding_dim.times { |d| embedding_gradient[token_id][d] += upstream[position][d] }
+      end
+      {
+        embedding: embedding_gradient,
+        output_projection: { weights: projection[:weight_gradient], bias: projection[:bias_gradient] },
+        final_norm: { gamma: final_norm[:gamma_gradient], beta: final_norm[:beta_gradient] },
+        blocks: block_gradients.map do |gradient|
+          {
+            attention: gradient[:attention_gradients][:weight_gradients],
+            feed_forward: { weights_input: gradient[:feed_forward_gradients][:weights_input_gradient], bias_hidden: gradient[:feed_forward_gradients][:bias_hidden_gradient], weights_output: gradient[:feed_forward_gradients][:weights_output_gradient], bias_output: gradient[:feed_forward_gradients][:bias_output_gradient] },
+            norm1: { gamma: gradient[:norm1_gradients][:gamma_gradient], beta: gradient[:norm1_gradients][:beta_gradient] },
+            norm2: { gamma: gradient[:norm2_gradients][:gamma_gradient], beta: gradient[:norm2_gradients][:beta_gradient] }
+          }
+        end
+      }
+    end
+
+    # Returns references to trainable arrays; SGD updates these arrays in place.
+    def parameters
+      unless @embedding.respond_to?(:weights) && @blocks.all? { |block| block.respond_to?(:attention) && block.respond_to?(:feed_forward) && block.respond_to?(:norm1) && block.respond_to?(:norm2) }
+        raise ArgumentError, "full trainable parameters require an embedding with weights and trainable Transformer blocks"
+      end
+      {
+        embedding: @embedding.weights,
+        output_projection: { weights: @output_projection.weights, bias: @output_projection.bias },
+        final_norm: { gamma: @final_norm.gamma, beta: @final_norm.beta },
+        blocks: @blocks.map do |block|
+          {
+            attention: block.attention.weights,
+            feed_forward: {
+              weights_input: block.feed_forward.weights_input, bias_hidden: block.feed_forward.bias_hidden,
+              weights_output: block.feed_forward.weights_output, bias_output: block.feed_forward.bias_output
+            },
+            norm1: { gamma: block.norm1.gamma, beta: block.norm1.beta },
+            norm2: { gamma: block.norm2.gamma, beta: block.norm2.beta }
+          }
+        end
+      }
     end
 
     private
-
     def validate_token_ids!(ids)
       unless ids.is_a?(Array) && !ids.empty? && ids.all? { |id| id.is_a?(Integer) && id >= 0 && id < @vocab_size }
         raise ArgumentError, "token_ids must be a non-empty array of IDs within vocabulary range"
       end
     end
-
     def validate_vector!(vector, name)
-      unless vector.is_a?(Array) && vector.length == @embedding_dim && vector.all? { |x| x.is_a?(Numeric) }
-        raise ArgumentError, "#{name} must return a vector of dimension #{@embedding_dim}"
+      unless vector.is_a?(Array) && vector.length == @embedding_dim && vector.all? { |x| x.is_a?(Numeric) && x.finite? }
+        raise ArgumentError, "#{name} must return a finite vector of dimension #{@embedding_dim}"
       end
     end
-
-    def validate_sequence!(sequence, expected_length, name)
-      unless sequence.is_a?(Array) && sequence.length == expected_length && sequence.all? { |row| row.is_a?(Array) && row.length == @embedding_dim && row.all? { |x| x.is_a?(Numeric) } }
-        raise ArgumentError, "#{name} must return shape [#{expected_length}, #{@embedding_dim}]"
+    def validate_sequence!(sequence, length, name)
+      unless sequence.is_a?(Array) && sequence.length == length && sequence.all? { |row| row.is_a?(Array) && row.length == @embedding_dim && row.all? { |x| x.is_a?(Numeric) && x.finite? } }
+        raise ArgumentError, "#{name} must return shape [#{length}, #{@embedding_dim}]"
       end
     end
   end
