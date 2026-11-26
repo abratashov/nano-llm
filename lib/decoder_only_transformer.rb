@@ -1,8 +1,9 @@
 require_relative "layer_norm"
+require_relative "linear"
 
 module NanoLLM
   class DecoderOnlyTransformer
-    attr_reader :vocab_size, :embedding_dim, :blocks
+    attr_reader :vocab_size, :embedding_dim, :blocks, :output_projection
 
 
 
@@ -22,8 +23,9 @@ module NanoLLM
       @final_norm = LayerNorm.new(dim: embedding_dim)
       random = Random.new(seed)
       limit = Math.sqrt(6.0 / (embedding_dim + vocab_size))
-      @head_weights = Array.new(embedding_dim) { Array.new(vocab_size) { random.rand * 2 * limit - limit } }
-      @head_bias = Array.new(vocab_size, 0.0)
+      weights = Array.new(embedding_dim) { Array.new(vocab_size) { random.rand * 2 * limit - limit } }
+      @output_projection = Linear.new(input_dim: embedding_dim, output_dim: vocab_size, weights: weights, bias: Array.new(vocab_size, 0.0))
+      @last_hidden_states = nil
     end
 
     # Returns logits with shape [sequence_length, vocab_size].
@@ -43,11 +45,21 @@ module NanoLLM
       end
 
       vectors = @final_norm.forward(vectors)
-      vectors.map do |vector|
-        Array.new(@vocab_size) do |token_index|
-          @embedding_dim.times.sum { |i| vector[i] * @head_weights[i][token_index] } + @head_bias[token_index]
-        end
+      @last_hidden_states = vectors.map(&:dup)
+      @output_projection.forward(vectors)
+    end
+
+    # Backpropagates gradients through the vocabulary projection only.
+    # Call forward(token_ids) first to cache the normalized hidden states.
+    # Returns gradients for the projection parameters and hidden states.
+    def backward(logit_gradient)
+      raise ArgumentError, "forward must be called before backward" unless @last_hidden_states
+      unless logit_gradient.is_a?(Array) && logit_gradient.length == @last_hidden_states.length &&
+             logit_gradient.all? { |row| row.is_a?(Array) && row.length == @vocab_size && row.all? { |v| v.is_a?(Numeric) && v.finite? } }
+        raise ArgumentError, "logit_gradient must have shape [sequence_length, #{@vocab_size}] and finite numeric values"
       end
+
+      @output_projection.backward(@last_hidden_states, logit_gradient)
     end
 
     private
