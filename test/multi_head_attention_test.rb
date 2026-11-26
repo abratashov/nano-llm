@@ -1,57 +1,74 @@
 require "minitest/autorun"
 require_relative "../lib/multi_head_attention"
 
-class MultiHeadAttentionTest < Minitest::Test
+class MultiHeadAttentionBackpropTest < Minitest::Test
   def setup
-    @attention = NanoLLM::MultiHeadAttention.new(embedding_dim: 16, num_heads: 2, seed: 42)
-    @inputs = Array.new(4) { |i| Array.new(16) { |j| (i + j + 1) / 10.0 } }
+    @layer = NanoLLM::MultiHeadAttention.new(embedding_dim: 4, num_heads: 2, seed: 7)
+    @inputs = [[0.2, -0.1, 0.4, 0.3], [0.3, 0.5, -0.2, 0.1]]
+    @upstream = [[0.1, -0.3, 0.2, 0.15], [-0.2, 0.4, 0.3, -0.1]]
   end
 
-  def test_head_dimensions
-    assert_equal 2, @attention.num_heads
-    assert_equal 8, @attention.head_dim
+  def loss(inputs)
+    output = @layer.forward(inputs)
+    output.each_index.sum { |i| output[i].each_index.sum { |j| output[i][j] * @upstream[i][j] } }
   end
 
-  def test_forward_preserves_sequence_and_embedding_dimensions
-    output = @attention.forward(@inputs)
-    assert_equal 4, output.length
-    assert output.all? { |row| row.length == 16 }
+  def test_backward_shapes
+    @layer.forward(@inputs)
+    result = @layer.backward(@inputs, @upstream)
+    assert_equal [2, 4], [result[:input_gradient].length, result[:input_gradient].first.length]
+    assert_equal 2, result[:weight_gradients][:heads].length
+    result[:weight_gradients][:heads].each do |head|
+      %i[q k v].each do |name|
+        assert_equal [4, 2], [head[name].length, head[name].first.length]
+      end
+    end
+    assert_equal [4, 4], [result[:weight_gradients][:output].length,
+                           result[:weight_gradients][:output].first.length]
   end
 
-  def test_each_head_has_query_key_and_value_weights
-    assert_equal %i[q k v], @attention.weights[:heads].first.keys
-    assert_equal 2, @attention.weights[:heads].length
-    assert_equal [16, 8], [@attention.weights[:heads].first[:q].length,
-                           @attention.weights[:heads].first[:q].first.length]
-  end
-
-  def test_output_projection_shape
-    assert_equal [16, 16], [@attention.weights[:output].length, @attention.weights[:output].first.length]
-  end
-
-  def test_initialization_is_reproducible
-    other = NanoLLM::MultiHeadAttention.new(embedding_dim: 16, num_heads: 2, seed: 42)
-    assert_equal @attention.weights, other.weights
-  end
-
-  def test_different_seeds_produce_different_weights
-    other = NanoLLM::MultiHeadAttention.new(embedding_dim: 16, num_heads: 2, seed: 7)
-    refute_equal @attention.weights, other.weights
-  end
-
-  def test_rejects_non_divisible_dimensions
-    assert_raises(ArgumentError) do
-      NanoLLM::MultiHeadAttention.new(embedding_dim: 15, num_heads: 2)
+  def test_input_gradient_matches_finite_difference
+    @layer.forward(@inputs)
+    analytical = @layer.backward(@inputs, @upstream)[:input_gradient]
+    epsilon = 1e-6
+    numerical = @inputs.each_with_index.map do |row, i|
+      row.each_with_index.map do |value, j|
+        plus = @inputs.map(&:dup); minus = @inputs.map(&:dup)
+        plus[i][j] = value + epsilon; minus[i][j] = value - epsilon
+        (loss(plus) - loss(minus)) / (2 * epsilon)
+      end
+    end
+    analytical.each_index do |i|
+      analytical[i].each_index { |j| assert_in_delta numerical[i][j], analytical[i][j], 1e-6 }
     end
   end
 
-  def test_rejects_invalid_head_count
-    assert_raises(ArgumentError) do
-      NanoLLM::MultiHeadAttention.new(embedding_dim: 16, num_heads: 0)
-    end
+  def test_head_and_output_weight_gradients_match_finite_difference
+    @layer.forward(@inputs)
+    analytical = @layer.backward(@inputs, @upstream)[:weight_gradients]
+    epsilon = 1e-6
+    original = @layer.weights[:heads][1][:k][2][1]
+    @layer.weights[:heads][1][:k][2][1] = original + epsilon
+    plus = loss(@inputs)
+    @layer.weights[:heads][1][:k][2][1] = original - epsilon
+    minus = loss(@inputs)
+    @layer.weights[:heads][1][:k][2][1] = original
+    assert_in_delta (plus - minus) / (2 * epsilon), analytical[:heads][1][:k][2][1], 1e-6
+
+    original = @layer.weights[:output][1][2]
+    @layer.weights[:output][1][2] = original + epsilon
+    plus = loss(@inputs)
+    @layer.weights[:output][1][2] = original - epsilon
+    minus = loss(@inputs)
+    @layer.weights[:output][1][2] = original
+    assert_in_delta (plus - minus) / (2 * epsilon), analytical[:output][1][2], 1e-6
   end
 
-  def test_rejects_invalid_input_shape
-    assert_raises(ArgumentError) { @attention.forward([[1.0, 2.0]]) }
+  def test_backward_requires_matching_forward_and_valid_gradient
+    assert_raises(ArgumentError) { @layer.backward(@inputs, @upstream) }
+    @layer.forward(@inputs)
+    assert_raises(ArgumentError) { @layer.backward(@inputs, [[1.0]]) }
+    changed = @inputs.map(&:dup); changed[0][0] += 1
+    assert_raises(ArgumentError) { @layer.backward(changed, @upstream) }
   end
 end

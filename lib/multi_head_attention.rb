@@ -18,12 +18,9 @@ module NanoLLM
       @head_dim = embedding_dim / num_heads
       random = Random.new(seed)
       limit = 1.0 / Math.sqrt(embedding_dim)
-
       @weights = {
         heads: Array.new(num_heads) do
-          %i[q k v].to_h do |name|
-            [name, random_matrix(embedding_dim, @head_dim, random, limit)]
-          end
+          %i[q k v].to_h { |name| [name, random_matrix(embedding_dim, @head_dim, random, limit)] }
         end,
         output: random_matrix(embedding_dim, embedding_dim, random, limit)
       }
@@ -33,26 +30,93 @@ module NanoLLM
     # Causal masking prevents each position from attending to future positions.
     def forward(inputs)
       validate_inputs!(inputs)
-      head_outputs = @weights[:heads].map do |head|
+      @cache = { inputs: deep_copy(inputs), heads: [] }
+      head_outputs = @weights[:heads].each_with_index.map do |head, head_index|
         queries = project(inputs, head[:q])
         keys = project(inputs, head[:k])
         values = project(inputs, head[:v])
+        probabilities = []
+        contexts = []
 
-        inputs.each_index.map do |i|
+        outputs = inputs.each_index.map do |i|
           scores = (0..i).map { |j| dot(queries[i], keys[j]) / Math.sqrt(@head_dim) }
-          probabilities = softmax(scores)
+          probs = softmax(scores)
           context = Array.new(@head_dim, 0.0)
-          probabilities.each_with_index do |probability, j|
+          probs.each_with_index do |probability, j|
             @head_dim.times { |d| context[d] += probability * values[j][d] }
           end
+          probabilities << probs
+          contexts << context
           context
+        end
+        @cache[:heads] << { queries: queries, keys: keys, values: values,
+                            probabilities: probabilities, contexts: contexts }
+        outputs
+      end
+
+      concatenated = inputs.each_index.map { |i| head_outputs.flat_map { |output| output[i] } }
+      @cache[:concatenated] = concatenated
+      project(concatenated, @weights[:output])
+    end
+
+    # Returns input gradients and gradients for every head projection and the output projection.
+    # Requires forward(inputs) immediately beforehand.
+    def backward(inputs, output_gradient)
+      validate_inputs!(inputs)
+      validate_gradient!(output_gradient, inputs.length)
+      unless @cache && @cache[:inputs] == inputs
+        raise ArgumentError, "backward requires a preceding forward call with the same inputs"
+      end
+
+      dim = @embedding_dim
+      head_dim = @head_dim
+      weight_gradients = {
+        heads: Array.new(@num_heads) { { q: zero_matrix(dim, head_dim),
+                                         k: zero_matrix(dim, head_dim),
+                                         v: zero_matrix(dim, head_dim) } },
+        output: zero_matrix(dim, dim)
+      }
+      concatenated_gradient = Array.new(inputs.length) { Array.new(dim, 0.0) }
+      output_gradient.each_with_index do |upstream, i|
+        add_outer_product!(weight_gradients[:output], @cache[:concatenated][i], upstream)
+        concatenated_gradient[i] = multiply_vector(upstream, @weights[:output].transpose)
+      end
+
+      input_gradient = Array.new(inputs.length) { Array.new(dim, 0.0) }
+      @num_heads.times do |h|
+        cache = @cache[:heads][h]
+        query_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
+        key_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
+        value_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
+
+        inputs.each_index do |i|
+          upstream = concatenated_gradient[i].slice(h * head_dim, head_dim)
+          probabilities = cache[:probabilities][i]
+          probability_gradient = probabilities.each_index.map do |j|
+            dot(upstream, cache[:values][j])
+          end
+          weighted_sum = probabilities.each_index.sum { |j| probabilities[j] * probability_gradient[j] }
+          probabilities.each_with_index do |probability, j|
+            score_gradient = probability * (probability_gradient[j] - weighted_sum)
+            head_dim.times do |d|
+              value_gradient[j][d] += probability * upstream[d]
+              query_gradient[i][d] += score_gradient * cache[:keys][j][d] / Math.sqrt(head_dim)
+              key_gradient[j][d] += score_gradient * cache[:queries][i][d] / Math.sqrt(head_dim)
+            end
+          end
+        end
+
+        %i[q k v].each do |name|
+          projected_gradient = { q: query_gradient, k: key_gradient, v: value_gradient }[name]
+          inputs.each_with_index do |row, i|
+            add_outer_product!(weight_gradients[:heads][h][name], row, projected_gradient[i])
+            contribution = multiply_vector(projected_gradient[i], @weights[:heads][h][name].transpose)
+            dim.times { |d| input_gradient[i][d] += contribution[d] }
+          end
         end
       end
 
-      concatenated = inputs.each_index.map do |i|
-        head_outputs.flat_map { |head_output| head_output[i] }
-      end
-      project(concatenated, @weights[:output])
+      { input_gradient: input_gradient, weight_gradients: weight_gradients }
     end
 
     private
@@ -63,20 +127,34 @@ module NanoLLM
 
     def validate_inputs!(inputs)
       valid = inputs.is_a?(Array) && !inputs.empty? && inputs.all? do |row|
-        row.is_a?(Array) && row.length == @embedding_dim && row.all? { |value| value.is_a?(Numeric) }
+        row.is_a?(Array) && row.length == @embedding_dim && row.all? { |value| value.is_a?(Numeric) && value.finite? }
       end
-      raise ArgumentError, "inputs must be a non-empty array of numeric vectors with embedding_dim values" unless valid
+      raise ArgumentError, "inputs must be a non-empty array of finite numeric vectors with embedding_dim values" unless valid
+    end
+
+    def validate_gradient!(gradient, length)
+      valid = gradient.is_a?(Array) && gradient.length == length && gradient.all? do |row|
+        row.is_a?(Array) && row.length == @embedding_dim && row.all? { |value| value.is_a?(Numeric) && value.finite? }
+      end
+      raise ArgumentError, "output_gradient must match the input sequence shape" unless valid
+    end
+
+    def deep_copy(value) = value.map(&:dup)
+    def zero_matrix(rows, columns) = Array.new(rows) { Array.new(columns, 0.0) }
+
+    def add_outer_product!(target, left, right)
+      left.each_index { |i| right.each_index { |j| target[i][j] += left[i] * right[j] } }
     end
 
     def project(inputs, weights)
-      inputs.map do |row|
-        weights.transpose.map { |column| dot(row, column) }
-      end
+      inputs.map { |row| multiply_vector(row, weights) }
     end
 
-    def dot(a, b)
-      a.each_index.sum { |i| a[i] * b[i] }
+    def multiply_vector(vector, matrix)
+      matrix.transpose.map { |column| dot(vector, column) }
     end
+
+    def dot(a, b) = a.each_index.sum { |i| a[i] * b[i] }
 
     def softmax(values)
       max = values.max
