@@ -4,3 +4,15 @@
       content: "What is a function?"
     - role: assistant
       content: "A function is a reusable block of code that performs a task."
+- id: "validation-002"
+  messages:
+    - role: user
+      content: "Why write tests?"
+    - role: assistant
+      content: "Tests help detect regressions when code changes."
+- id: "validation-003"
+  messages:
+    - role: user
+      content: "What is a parameter?"
+    - role: assistant
+      content: "A parameter is an input accepted by a method."

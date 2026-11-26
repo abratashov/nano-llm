@@ -13,9 +13,9 @@ class ExperimentIntegrationTest < Minitest::Test
     )
 
     assert_operator results[:train_after][:loss], :<, results[:train_before][:loss]
-    assert_equal 6, results[:training_examples]
-    assert_equal 1, results[:validation_examples]
-    assert_equal 1, results[:test_examples]
+    assert_equal 20, results[:training_examples]
+    assert_equal 3, results[:validation_examples]
+    assert_equal 3, results[:test_examples]
     assert results[:validation_after][:perplexity].finite?
     assert results[:test_after][:loss].finite?
     assert_kind_of String, results[:generated_text]

@@ -10,11 +10,34 @@ module NanoLLM
       unless token_sequences.is_a?(Array) && !token_sequences.empty? && token_sequences.all? { |s| s.is_a?(Array) && s.length >= 2 }
         raise ArgumentError, "token_sequences must be a non-empty array of sequences (length >= 2)"
       end
-      losses = token_sequences.map do |tokens|
-        @loss_function.forward(@model.forward(tokens), tokens)
+
+      per_example_losses = []
+      total_loss = 0.0
+      total_targets = 0
+
+      token_sequences.each do |tokens|
+        logits = @model.forward(tokens)
+        if @loss_function.respond_to?(:loss_sum_and_count)
+          details = @loss_function.loss_sum_and_count(logits, tokens)
+          total_loss += details.fetch(:loss_sum)
+          total_targets += details.fetch(:target_count)
+          per_example_losses << details.fetch(:loss_sum).to_f / details.fetch(:target_count)
+        else
+          per_example_losses << @loss_function.forward(logits, tokens)
+        end
       end
-      mean_loss = losses.sum / losses.length.to_f
-      { loss: mean_loss, perplexity: Math.exp([mean_loss, 700.0].min), examples: losses.length }
+
+      mean_example_loss = per_example_losses.sum / per_example_losses.length.to_f
+      token_weighted = total_targets.positive?
+      mean_loss = token_weighted ? total_loss / total_targets : mean_example_loss
+      {
+        loss: mean_loss,
+        perplexity: Math.exp([mean_loss, 700.0].min),
+        examples: per_example_losses.length,
+        mean_example_loss: mean_example_loss,
+        token_weighted_loss: mean_loss,
+        target_tokens: token_weighted ? total_targets : nil
+      }
     end
   end
 end

@@ -33,4 +33,88 @@
     - role: user
       content: "Can you give me an example of a variable?"
     - role: assistant
-      content: "For example, name = Ruby assigns the value Ruby to name."
+      content: "For example, name equals Ruby assigns the value Ruby to name."
+- id: "train-007"
+  messages:
+    - role: user
+      content: "What is a string?"
+    - role: assistant
+      content: "A string is text represented as a sequence of characters."
+- id: "train-008"
+  messages:
+    - role: user
+      content: "What is an integer?"
+    - role: assistant
+      content: "An integer is a whole number without a fractional part."
+- id: "train-009"
+  messages:
+    - role: user
+      content: "What is a boolean?"
+    - role: assistant
+      content: "A boolean represents either true or false."
+- id: "train-010"
+  messages:
+    - role: user
+      content: "What is a hash?"
+    - role: assistant
+      content: "A hash stores values using keys."
+- id: "train-011"
+  messages:
+    - role: user
+      content: "What does a condition do?"
+    - role: assistant
+      content: "A condition chooses which code path should run."
+- id: "train-012"
+  messages:
+    - role: user
+      content: "What is iteration?"
+    - role: assistant
+      content: "Iteration means repeating an operation over a sequence."
+- id: "train-013"
+  messages:
+    - role: user
+      content: "What is a class?"
+    - role: assistant
+      content: "A class defines the structure and behavior of objects."
+- id: "train-014"
+  messages:
+    - role: user
+      content: "What is an object?"
+    - role: assistant
+      content: "An object combines data with behavior."
+- id: "train-015"
+  messages:
+    - role: user
+      content: "What does return do?"
+    - role: assistant
+      content: "Return sends a value back from a method."
+- id: "train-016"
+  messages:
+    - role: user
+      content: "What is debugging?"
+    - role: assistant
+      content: "Debugging is the process of finding and fixing defects."
+- id: "train-017"
+  messages:
+    - role: user
+      content: "What is a test?"
+    - role: assistant
+      content: "A test checks whether code behaves as expected."
+- id: "train-018"
+  messages:
+    - role: user
+      content: "Why use small methods?"
+    - role: assistant
+      content: "Small methods are easier to understand and test."
+- id: "train-019"
+  messages:
+    - role: user
+      content: "What is an exception?"
+    - role: assistant
+      content: "An exception represents an error or unusual condition."
+- id: "train-020"
+  messages:
+    - role: user
+      content: "What is a module?"
+    - role: assistant
+      content: "A module groups related methods and constants."

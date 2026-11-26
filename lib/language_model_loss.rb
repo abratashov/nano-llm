@@ -26,6 +26,24 @@ module NanoLLM
       losses.sum / losses.length.to_f
     end
 
+    # Returns the sum of valid next-token losses and the number of targets.
+    # This supports corpus-level token-weighted evaluation without changing #forward.
+    def loss_sum_and_count(logits, tokens)
+      validate_inputs(logits, tokens)
+      losses = []
+
+      (0...tokens.length - 1).each do |position|
+        target = tokens[position + 1]
+        next if @ignore_index == target
+
+        probability = softmax(logits[position])[target]
+        losses << -Math.log([probability, Float::MIN].max)
+      end
+
+      raise ArgumentError, "No targets available to calculate loss" if losses.empty?
+      { loss_sum: losses.sum, target_count: losses.length }
+    end
+
     # Gradient of averaged next-token cross-entropy with respect to logits.
     # Each valid row is (softmax(logits) - one_hot(target)) / valid_positions.
     # Ignored target rows and the final unused logits row contain zeros.
