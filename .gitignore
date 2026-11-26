@@ -1,0 +1,23 @@
+# Ruby / editor / OS
+.bundle/
+vendor/
+*.swp
+*.swo
+.DS_Store
+.idea/
+.vscode/
+
+# Generated model artifacts
+artefacts/*/build/*
+!artefacts/*/build/.keep
+
+artefacts/*/weights/*
+!artefacts/*/weights/.keep
+
+artefacts/*/checkpoints/*
+!artefacts/*/checkpoints/.keep
+
+# Temporary files and logs
+*.log
+*.tmp
+tmp/
