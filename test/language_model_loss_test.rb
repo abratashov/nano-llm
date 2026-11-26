@@ -3,7 +3,6 @@ require_relative "../lib/language_model_loss"
 
 class LanguageModelLossTest < Minitest::Test
   def test_calculates_next_token_cross_entropy
-    # Row 0 predicts token 1; row 1 predicts token 2.
     logits = [[0.0, 2.0, 0.0], [0.0, 0.0, 2.0]]
     tokens = [0, 1, 2]
     expected = -Math.log(Math.exp(2.0) / (Math.exp(2.0) + 2.0))
@@ -32,6 +31,7 @@ class LanguageModelLossTest < Minitest::Test
     end
   end
 
+
   def test_rejects_insufficient_logits
     assert_raises(ArgumentError) do
       NanoLLM::LanguageModelLoss.new.forward([], [0, 1])
@@ -48,5 +48,35 @@ class LanguageModelLossTest < Minitest::Test
     assert_raises(ArgumentError) do
       NanoLLM::LanguageModelLoss.new(ignore_index: 1).forward([[0.0, 1.0]], [0, 1])
     end
+  end
+
+  def test_gradient_matches_softmax_minus_one_hot
+    logits = [[0.0, 2.0, 0.0], [1.0, 1.0, 1.0]]
+    tokens = [0, 1, 2]
+    gradient = NanoLLM::LanguageModelLoss.new.backward(logits, tokens)
+    probabilities = [1.0 / (Math.exp(2.0) + 2.0), Math.exp(2.0) / (Math.exp(2.0) + 2.0), 1.0 / (Math.exp(2.0) + 2.0)]
+    assert_in_delta probabilities[0] / 2.0, gradient[0][0], 1e-10
+    assert_in_delta (probabilities[1] - 1.0) / 2.0, gradient[0][1], 1e-10
+    assert_in_delta probabilities[2] / 2.0, gradient[0][2], 1e-10
+  end
+
+  def test_gradient_rows_sum_to_zero
+    logits = [[1.0, 2.0, 3.0], [2.0, 1.0, 0.0]]
+    gradient = NanoLLM::LanguageModelLoss.new.backward(logits, [0, 1, 2])
+    gradient.each { |row| assert_in_delta 0.0, row.sum, 1e-10 }
+  end
+
+  def test_ignored_targets_have_zero_gradient
+    logits = [[0.0, 1.0], [1.0, 0.0]]
+    gradient = NanoLLM::LanguageModelLoss.new(ignore_index: 1).backward(logits, [0, 1, 0])
+    assert_equal [0.0, 0.0], gradient[0]
+    assert_operator gradient[1].map(&:abs).sum, :>, 0.0
+  end
+
+
+  def test_final_unused_row_has_zero_gradient
+    logits = [[0.0, 1.0], [1.0, 0.0], [3.0, 2.0]]
+    gradient = NanoLLM::LanguageModelLoss.new.backward(logits, [0, 1, 0])
+    assert_equal [0.0, 0.0], gradient[2]
   end
 end

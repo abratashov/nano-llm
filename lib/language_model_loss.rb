@@ -16,8 +16,7 @@ module NanoLLM
         target = tokens[position + 1]
         next if @ignore_index == target
 
-        row = logits[position]
-        probabilities = softmax(row)
+        probabilities = softmax(logits[position])
         probability = probabilities[target]
         losses << -Math.log([probability, Float::MIN].max)
       end
@@ -25,6 +24,33 @@ module NanoLLM
       raise ArgumentError, "No targets available to calculate loss" if losses.empty?
 
       losses.sum / losses.length.to_f
+    end
+
+    # Gradient of averaged next-token cross-entropy with respect to logits.
+    # Each valid row is (softmax(logits) - one_hot(target)) / valid_positions.
+    # Ignored target rows and the final unused logits row contain zeros.
+    def backward(logits, tokens)
+      validate_inputs(logits, tokens)
+
+
+      positions = (0...tokens.length - 1).reject do |position|
+        @ignore_index == tokens[position + 1]
+      end
+      raise ArgumentError, "No targets available to calculate gradient" if positions.empty?
+
+
+      gradient = Array.new(logits.length) { Array.new(logits.first.length, 0.0) }
+      scale = 1.0 / positions.length
+
+
+      positions.each do |position|
+        row = softmax(logits[position])
+        row[tokens[position + 1]] -= 1.0
+        row.map! { |value| value * scale }
+        gradient[position] = row
+      end
+
+      gradient
     end
 
     private
@@ -55,6 +81,7 @@ module NanoLLM
         end
       end
     end
+
 
     def softmax(logits)
       max_logit = logits.max
