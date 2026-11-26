@@ -1,37 +1,35 @@
 # nano-llm
 
-A minimal LLM framework implemented from scratch in pure Ruby.
+A minimal LLM framework implemented from scratch in pure Ruby. The project explores tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
 
-The project explores the internal mechanics of language models step by step: tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
 
 ## Principles
 
-- **Pure Ruby:** no external gems, ML libraries, or machine-learning frameworks.
-- **Learn by implementation:** numerical operations and model components are built explicitly so their behavior can be inspected.
-- **Incremental development:** each component is introduced in a small, testable PR.
-- **Reusable framework:** model-specific configuration, data, and generated artifacts live separately from shared framework code.
+- Pure Ruby, using the standard library only.
+- Learn by implementing and inspecting the math directly.
+- Develop incrementally in small, testable PRs.
+- Keep shared framework code separate from model-specific configuration, data, and generated artifacts.
 
-## Project structure
+
+## Structure
 
 ```text
 nano-llm/
-├── lib/                    # Reusable framework implementation
-├── bin/                    # Command-line entry points
+├── lib/                    # Reusable framework code
+├── bin/                    # CLI entry points (planned)
 ├── test/                   # Tests
-├── artefacts/
-│   └── nano-llm-m1-text-en/
-│       ├── config.rb        # Configuration for the first model
-│       ├── data/            # Source training, validation, and test data
-│       ├── build/           # Generated tokenizer and build metadata
-│       ├── weights/         # Final trained model parameters
-│       └── checkpoints/     # Intermediate training states
-├── .gitignore
-└── README.md
+└── artefacts/
+    └── nano-llm-m1-text-en/
+        ├── config.rb
+        ├── data/            # Source datasets
+        ├── build/           # Generated build products
+        ├── weights/         # Final model parameters
+        └── checkpoints/     # Intermediate training states
 ```
 
 ## Planned commands
 
-These commands describe the intended interface; they are not implemented yet.
+These commands are planned; they are not implemented yet.
 
 
 ```bash
@@ -39,24 +37,17 @@ bin/build nano-llm-m1-text-en
 bin/run nano-llm-m1-text-en
 ```
 
-- `bin/build <model-name>` will prepare data, train the selected model, and save its weights and build metadata.
-- `bin/run <model-name>` will load the saved model and start interactive inference without retraining it.
+## Development
 
-## Model artifacts
+Run tests with Ruby's bundled Minitest (no additional gem installation needed):
 
-Each model has its own directory under `artefacts/`.
+```bash
+ruby -Ilib -e 'Dir["test/*_test.rb"].each { |file| require_relative file }'
+```
 
-- `data/` contains source datasets maintained as project inputs.
-- `build/` contains generated build products, such as the finalized tokenizer, a snapshot of training settings, and metrics.
-- `weights/` contains the final trained parameters used for inference.
-- `checkpoints/` contains intermediate training states used to resume training.
+## Roadmap
 
-Generated files are kept separate from source data. The `.gitignore` excludes generated model state by default; source datasets and model configuration remain ordinary project files.
-
-
-## Development roadmap
-
-1. Project structure and documentation.
+1. Initialize project structure and documentation.
 2. Vector and matrix operations.
 3. Mathematical functions and numerical checks.
 4. Model configuration.
@@ -79,8 +70,4 @@ Generated files are kept separate from source data. The `.gitignore` excludes ge
 21. Build CLI.
 22. Evaluation.
 23. Training and inference improvements.
-24. Support for additional models.
-
-## Requirements
-
-- Ruby (the implementation will use the Ruby standard library only).
+24. Additional model support.

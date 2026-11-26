@@ -1,15 +1,15 @@
-# Configuration for nano-m1.
-#
-# These values establish a small starting model for educational experiments.
-# They will be consumed by the model implementation in later PRs.
+# frozen_string_literal: true
 
-
-NANO_M1_CONFIG = {
+# Initial configuration for nano-llm-m1-text-en.
+# Values are educational starting points and may be revised as components are implemented.
+NANO_LLM_M1_TEXT_EN_CONFIG = {
   model_name: "nano-llm-m1-text-en",
 
   architecture: {
     type: "decoder_only_transformer",
-    vocab_size: nil,       # Determined after building the tokenizer.
+    modality: "text",
+    language: "en",
+    vocab_size: nil, # Determined when tokenizer vocabulary is built.
     embedding_dim: 16,
     num_layers: 1,
     num_heads: 2,

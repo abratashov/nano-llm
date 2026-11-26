@@ -1,4 +1,4 @@
-# Ruby / editor / OS
+# Ruby/editor/OS
 .bundle/
 vendor/
 *.swp
@@ -10,14 +10,12 @@ vendor/
 # Generated model artifacts
 artefacts/*/build/*
 !artefacts/*/build/.keep
-
 artefacts/*/weights/*
 !artefacts/*/weights/.keep
-
 artefacts/*/checkpoints/*
 !artefacts/*/checkpoints/.keep
 
-# Temporary files and logs
+# Logs and temporary files
 *.log
 *.tmp
 tmp/
