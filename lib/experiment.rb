@@ -50,7 +50,7 @@ module NanoLLM
       trainer = Trainer.new(model: @model, loss_function: loss,
                             optimizer: SGD.new(learning_rate: @config[:learning_rate]),
                             epochs: @config[:epochs])
-      @training_history = trainer.fit(train_sequences)
+      @training_history = trainer.fit(train_sequences, validation_sequences: validation_sequences)
 
       after = evaluator.evaluate(train_sequences)
       validation_after = evaluator.evaluate(validation_sequences)

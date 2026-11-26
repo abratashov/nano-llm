@@ -33,7 +33,9 @@ class TrainerTest < Minitest::Test
 
   def test_returns_epoch_loss_history
     history = @trainer.fit([[1, 2, 3], [2, 1, 0]])
-    assert_equal [{ epoch: 1, loss: 1.5 }, { epoch: 2, loss: 1.5 }], history
+    assert_equal [1, 2], history.map { |item| item[:epoch] }
+    assert_equal [1.5, 1.5], history.map { |item| item[:loss] }
+    assert history.all? { |item| item[:gradient_norm].nil? && item[:learning_rate].nil? }
   end
 
   def test_calls_model_and_loss_for_each_sequence_each_epoch

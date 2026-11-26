@@ -25,10 +25,13 @@ class TrainerIntegrationTest < Minitest::Test
     before = Marshal.load(Marshal.dump(model.parameters))
     trainer = NanoLLM::Trainer.new(model: model, loss_function: NanoLLM::LanguageModelLoss.new,
       optimizer: NanoLLM::SGD.new(learning_rate: 0.02), epochs: 3)
-    history = trainer.fit([[1, 2, 3], [2, 3, 4]])
+    history = trainer.fit([[1, 2, 3], [2, 3, 4]], validation_sequences: [[3, 4, 5]])
     refute_equal before, model.parameters
     assert_equal 3, history.length
     assert history.all? { |item| item[:loss].finite? && item[:loss].positive? }
+    assert history.all? { |item| item[:gradient_norm].finite? && item[:gradient_norm].positive? }
+    assert history.all? { |item| item[:max_gradient_norm] >= item[:gradient_norm] }
+    assert history.all? { |item| item[:learning_rate] == 0.02 && item[:validation_loss].finite? }
   end
 
   def test_full_model_backward_returns_parameter_gradient_tree

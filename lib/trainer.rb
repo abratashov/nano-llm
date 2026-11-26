@@ -15,23 +15,37 @@ module NanoLLM
       @history = []
     end
 
-    # Performs online SGD: one forward/backward/update per token sequence.
-    def fit(token_sequences, on_epoch: nil, &block)
+    # Performs online SGD and records gradient diagnostics once per epoch.
+    # Validation sequences are evaluated without backward passes or parameter updates.
+    def fit(token_sequences, validation_sequences: nil, on_epoch: nil, &block)
       on_epoch ||= block
       validate_sequences!(token_sequences)
+      validate_sequences!(validation_sequences) if validation_sequences
       @history = []
       @epochs.times do |epoch|
-        losses = token_sequences.map do |tokens|
+        losses = []
+        gradient_norms = []
+        token_sequences.each do |tokens|
           logits = @model.forward(tokens)
-          loss = @loss_function.forward(logits, tokens)
-          if @optimizer
-            logit_gradient = @loss_function.backward(logits, tokens)
-            gradients = @model.backward(logit_gradient)
-            @optimizer.step(@model.parameters, gradients)
-          end
-          loss
+          losses << @loss_function.forward(logits, tokens)
+          next unless @optimizer
+
+          logit_gradient = @loss_function.backward(logits, tokens)
+          gradients = @model.backward(logit_gradient)
+          norm = gradient_norm(gradients)
+          raise FloatDomainError, "gradient norm must be finite" unless norm.finite?
+          gradient_norms << norm
+          @optimizer.step(@model.parameters, gradients)
         end
-        metrics = { epoch: epoch + 1, loss: losses.sum / losses.length.to_f }
+
+        metrics = {
+          epoch: epoch + 1,
+          loss: losses.sum / losses.length.to_f,
+          gradient_norm: gradient_norms.empty? ? nil : gradient_norms.sum / gradient_norms.length.to_f,
+          max_gradient_norm: gradient_norms.max,
+          learning_rate: @optimizer&.respond_to?(:learning_rate) ? @optimizer.learning_rate : nil
+        }
+        metrics[:validation_loss] = evaluate_loss(validation_sequences) if validation_sequences
         @history << metrics
         on_epoch.call(metrics) if on_epoch
       end
@@ -39,6 +53,32 @@ module NanoLLM
     end
 
     private
+    def gradient_norm(value)
+      sum_squares = 0.0
+      visit = lambda do |node|
+        case node
+        when Array
+          node.each { |child| visit.call(child) }
+        when Hash
+          node.each_value { |child| visit.call(child) }
+        when Numeric
+          raise FloatDomainError, "gradient values must be finite" unless node.finite?
+          sum_squares += node.to_f * node.to_f
+        else
+          raise ArgumentError, "gradient tree must contain only arrays, hashes, and numeric leaves"
+        end
+      end
+      visit.call(value)
+      Math.sqrt(sum_squares)
+    end
+
+    def evaluate_loss(sequences)
+      losses = sequences.map do |tokens|
+        @loss_function.forward(@model.forward(tokens), tokens)
+      end
+      losses.sum / losses.length.to_f
+    end
+
     def validate_sequences!(sequences)
       unless sequences.is_a?(Array) && !sequences.empty? && sequences.all? do |tokens|
         tokens.is_a?(Array) && tokens.length >= 2 && tokens.all? { |id| id.is_a?(Integer) }

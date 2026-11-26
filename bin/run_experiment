@@ -16,4 +16,7 @@ puts "Training loss: #{format('%.4f', results[:train_before][:loss])} -> #{forma
 puts "Training perplexity: #{format('%.2f', results[:train_before][:perplexity])} -> #{format('%.2f', results[:train_after][:perplexity])}"
 puts "Validation loss: #{format('%.4f', results[:validation_before][:loss])} -> #{format('%.4f', results[:validation_after][:loss])}"
 puts "Test loss: #{format('%.4f', results[:test_after][:loss])}"
+puts "Final gradient norm: #{format('%.6f', experiment.training_history.last[:gradient_norm])}"
+puts "Final validation loss: #{format('%.4f', experiment.training_history.last[:validation_loss])}"
 puts "Generated: #{results[:generated_text]}"
+
