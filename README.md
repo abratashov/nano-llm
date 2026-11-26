@@ -35,6 +35,9 @@ These commands are planned; they are not implemented yet.
 ```bash
 bin/build nano-llm-m1-text-en
 bin/run nano-llm-m1-text-en
+
+# Run experiment
+./bin/run_experiment
 ```
 
 ## Development
@@ -42,7 +45,7 @@ bin/run nano-llm-m1-text-en
 Run tests with Ruby's bundled Minitest (no additional gem installation needed):
 
 ```bash
-ruby -Ilib -e 'Dir["test/*_test.rb"].each { |file| require_relative file }'
+bin/test
 ```
 
 ## Roadmap
