@@ -1,0 +1,36 @@
+- id: "train-001"
+  messages:
+    - role: user
+      content: "What is Ruby?"
+    - role: assistant
+      content: "Ruby is a programming language."
+- id: "train-002"
+  messages:
+    - role: user
+      content: "What is a variable?"
+    - role: assistant
+      content: "A variable stores a value that a program can use."
+- id: "train-003"
+  messages:
+    - role: user
+      content: "What is a method?"
+    - role: assistant
+      content: "A method is a named block of code that performs a task."
+- id: "train-004"
+  messages:
+    - role: user
+      content: "What is an array?"
+    - role: assistant
+      content: "An array is an ordered collection of values."
+- id: "train-005"
+  messages:
+    - role: user
+      content: "What is a loop?"
+    - role: assistant
+      content: "A loop repeats a block of code."
+- id: "train-006"
+  messages:
+    - role: user
+      content: "Can you give me an example of a variable?"
+    - role: assistant
+      content: "For example, name = Ruby assigns the value Ruby to name."

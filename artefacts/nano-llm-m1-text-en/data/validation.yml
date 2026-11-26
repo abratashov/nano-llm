@@ -1,0 +1,6 @@
+- id: "validation-001"
+  messages:
+    - role: user
+      content: "What is a function?"
+    - role: assistant
+      content: "A function is a reusable block of code that performs a task."

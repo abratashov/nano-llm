@@ -1,0 +1,6 @@
+- id: "test-001"
+  messages:
+    - role: user
+      content: "Why do programmers use loops?"
+    - role: assistant
+      content: "Loops help repeat instructions without writing them again."
