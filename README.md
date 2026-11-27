@@ -42,6 +42,9 @@ bin/chat nano-llm-m1-text-en # alias
 
 # Experiment smoke test: `bin/run_experiment`
 bin/run_experiment
+
+# Benchmark a built model against a dataset without retraining:
+bin/benchmark nano-llm-m1-text-en artefacts/nano-llm-m1-text-en/data/test.yml
 ```
 
 ## Development
