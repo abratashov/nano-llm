@@ -54,4 +54,27 @@ class ChatSessionTest < Minitest::Test
     refute_includes prompt, "hello there"
     assert_equal 6, @session.history.length
   end
+  def test_system_prompt_is_included_in_generated_context
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, system_prompt: "hello world")
+    session.reply("hello")
+    prompt = @tokenizer.decode(@generator.prompts.last)
+    assert_includes prompt, "hello world"
+  end
+
+  def test_context_budget_trims_old_turns
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, max_new_tokens: 5, context_length: 24)
+    session.reply("hello")
+    session.reply("how are you")
+    session.reply("thanks")
+    prompt = @generator.prompts.last
+    assert_operator prompt.length, :<=, 19
+    assert_equal 6, session.history.length
+  end
+
+  def test_rejects_invalid_context_length
+    assert_raises(ArgumentError) do
+      NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, context_length: 0)
+    end
+  end
+
 end

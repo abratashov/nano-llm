@@ -20,11 +20,15 @@ module NanoLLM
    @config=JSON.parse(File.read(config_path), symbolize_names: true); @tokenizer=Tokenizer.load(tokenizer_path); @model=ModelFactory.build(tokenizer:@tokenizer,config:@config); Checkpoint.load(checkpoint_path,model:@model)
   end
   def chat(input:$stdin,output:$stdout)
-   generator=TextGenerator.new(model:@model,context_length:@config.fetch(:architecture).fetch(:context_length),seed:@config.fetch(:training).fetch(:seed)); session=ChatSession.new(tokenizer:@tokenizer,generator:generator)
-   output.puts "Chat ready for model '#{@model_name}'. Commands: /reset, /exit"
+   generator=TextGenerator.new(model:@model,context_length:@config.fetch(:architecture).fetch(:context_length),seed:@config.fetch(:training).fetch(:seed)); chat_config=@config.fetch(:chat,{}); session=ChatSession.new(tokenizer:@tokenizer,generator:generator,context_length:@config.fetch(:architecture).fetch(:context_length),system_prompt:chat_config[:system_prompt])
+   output.puts "Chat ready for model '#{@model_name}'. Commands: /help, /history, /reset, /exit"
    loop do
     output.print "You> "; line=input.gets; break unless line; message=line.strip; break if %w[/exit /quit exit quit].include?(message.downcase)
-    if message.downcase=="/reset"; session.reset; output.puts "History cleared."; next; end
+    case message.downcase
+    when "/reset"; session.reset; output.puts "History cleared."; next
+    when "/help"; output.puts "Commands: /help, /history, /reset, /exit"; next
+    when "/history"; session.history.each { |entry| output.puts "#{entry[:role]}> #{entry[:content]}" }; next
+    end
     next if message.empty?; output.puts "Assistant> #{session.reply(message)}"
    end
    output.puts "Bye."
