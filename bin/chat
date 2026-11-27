@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+require_relative "../lib/experiment"
+require_relative "../lib/chat_session"
+
+root = File.expand_path("..", __dir__)
+data = File.join(root, "artefacts/nano-llm-m1-text-en/data")
+puts "Training nano-llm on bundled toy data (not a pretrained chat model)..."
+experiment = NanoLLM::Experiment.new
+experiment.run(train_path: File.join(data, "train.yml"),
+             validation_path: File.join(data, "validation.yml"),
+             test_path: File.join(data, "test.yml"))
+generator = NanoLLM::TextGenerator.new(model: experiment.model, context_length: 64)
+session = NanoLLM::ChatSession.new(tokenizer: experiment.tokenizer, generator: generator)
+puts "Chat ready. Commands: /reset, /exit"
+loop do
+  print "You> "
+  line = $stdin.gets
+  break unless line
+  message = line.strip
+  break if %w[/exit /quit exit quit].include?(message.downcase)
+  if message.downcase == "/reset"
+    session.reset
+    puts "History cleared."
+    next
+  end
+  next if message.empty?
+  puts "Assistant> #{session.reply(message)}"
+end
+puts "Bye."
