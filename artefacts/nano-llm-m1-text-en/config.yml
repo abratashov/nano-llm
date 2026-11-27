@@ -9,6 +9,10 @@ architecture:
   feed_forward_dim: 16
   context_length: 64
 
+tokenizer:
+  min_frequency: 1
+  max_vocab_size: 512
+
 training:
   batch_size: 4
   epochs: 40

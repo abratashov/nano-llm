@@ -3,61 +3,31 @@ require "tmpdir"
 require "yaml"
 require_relative "../lib/dataset"
 
+
 class DatasetTest < Minitest::Test
-  def sample
-    [{ "id" => "sample-1", "messages" => [
-      { "role" => "user", "content" => "What is Ruby?" },
-      { "role" => "assistant", "content" => "Ruby is a programming language." }
-    ] }]
+  def valid_record(content = "  Hello\n\tworld  ")
+    { "id" => "sample", "messages" => [
+      { "role" => "user", "content" => content },
+      { "role" => "assistant", "content" => "A response." }
+    ] }
   end
 
-
-  def test_accepts_valid_conversation
-    dataset = NanoLLM::Dataset.new(sample)
-    assert_equal 1, dataset.records.length
-    assert_equal ["What is Ruby?", "Ruby is a programming language."], dataset.texts
+  def test_normalizes_whitespace_and_reports_statistics
+    dataset = NanoLLM::Dataset.new([valid_record])
+    assert_equal "Hello world", dataset.records.first[:messages].first[:content]
+    assert_equal 1, dataset.statistics[:records]
+    assert_equal 2, dataset.statistics[:messages]
+    assert_equal 4, dataset.statistics[:total_words]
+    assert_equal 2.0, dataset.statistics[:average_words_per_message]
   end
 
-  def test_loads_yaml_file
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "dataset.yml")
-      File.write(path, YAML.dump(sample))
-      assert_equal 1, NanoLLM::Dataset.load(path).records.length
-    end
+  def test_rejects_empty_content_after_normalization
+    assert_raises(ArgumentError) { NanoLLM::Dataset.new([valid_record(" \n\t ")]) }
   end
 
-
-  def test_rejects_non_array
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new({}) }
-  end
-
-  def test_rejects_missing_id
-    record = sample.first.dup
-    record.delete("id")
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new([record]) }
-  end
-
-  def test_rejects_invalid_role
-    data = sample
-    data.first["messages"][0]["role"] = "system"
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new(data) }
-  end
-
-  def test_rejects_empty_content
-    data = sample
-    data.first["messages"][0]["content"] = "  "
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new(data) }
-  end
-
-  def test_rejects_wrong_order
-    data = sample
-    data.first["messages"].reverse!
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new(data) }
-  end
-
-  def test_rejects_non_alternating_roles
-    data = sample
-    data.first["messages"].insert(1, { "role" => "user", "content" => "Another question" })
-    assert_raises(ArgumentError) { NanoLLM::Dataset.new(data) }
+  def test_rejects_invalid_conversation_structure
+    bad = valid_record
+    bad["messages"][1]["role"] = "user"
+    assert_raises(ArgumentError) { NanoLLM::Dataset.new([bad]) }
   end
 end

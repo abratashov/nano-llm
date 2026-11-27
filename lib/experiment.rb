@@ -36,7 +36,10 @@ module NanoLLM
       test_data = test_path && Dataset.load(test_path)
 
       # Build vocabulary from training text only to avoid validation/test leakage.
-      @tokenizer = Tokenizer.new.build(train_data.texts)
+      tokenizer_config = @config[:tokenizer] || {}
+      @tokenizer = Tokenizer.new.build(train_data.texts,
+        min_frequency: tokenizer_config[:min_frequency] || 1,
+        max_vocab_size: tokenizer_config[:max_vocab_size])
       encoder = ConversationEncoder.new(tokenizer: @tokenizer)
       train_sequences = encoder.encode_dataset(train_data)
       validation_sequences = encoder.encode_dataset(validation_data)
@@ -89,7 +92,10 @@ module NanoLLM
         test_after: test_after,
         generated_token_ids: generated,
         generated_text: @tokenizer.decode(generated, skip_special_tokens: true),
-        epochs: @training_history.length
+        epochs: @training_history.length,
+        tokenizer_statistics: @tokenizer.statistics,
+        dataset_statistics: train_data.statistics,
+        dataset_diagnostics: dataset_diagnostics(train_data, @tokenizer)
       }
     end
 
@@ -113,6 +119,16 @@ module NanoLLM
       end
     end
 
+
+    def dataset_diagnostics(dataset, tokenizer)
+      warnings = []
+      warnings << "Dataset contains fewer than 10 conversations" if dataset.statistics[:records] < 10
+      warnings << "Dataset contains fewer than 100 words" if dataset.statistics[:total_words] < 100
+      warnings << "Dataset has a high unknown-token rate" if tokenizer.statistics[:unknown_token_rate] > 0.1
+      warnings << "Dataset has low token diversity" if tokenizer.statistics[:unique_tokens] > 0 &&
+        tokenizer.statistics[:unique_tokens].to_f / tokenizer.statistics[:token_count] < 0.1
+      warnings
+    end
 
     def build_model
       ModelFactory.build(tokenizer: @tokenizer, config: @config)
