@@ -2,8 +2,11 @@ module NanoLLM
   class Trainer
     attr_reader :history
 
-    def initialize(model:, loss_function:, optimizer: nil, epochs: 1)
+    def initialize(model:, loss_function:, optimizer: nil, epochs: 1, gradient_clip_norm: nil)
       raise ArgumentError, "epochs must be a positive integer" unless epochs.is_a?(Integer) && epochs.positive?
+      if gradient_clip_norm && !(gradient_clip_norm.is_a?(Numeric) && gradient_clip_norm.positive? && gradient_clip_norm.finite?)
+        raise ArgumentError, "gradient_clip_norm must be a positive finite number or nil"
+      end
       raise ArgumentError, "model must respond to forward" unless model.respond_to?(:forward)
       raise ArgumentError, "loss_function must respond to forward" unless loss_function.respond_to?(:forward)
       if optimizer
@@ -12,6 +15,7 @@ module NanoLLM
         raise ArgumentError, "optimizer must respond to step" unless optimizer.respond_to?(:step)
       end
       @model, @loss_function, @optimizer, @epochs = model, loss_function, optimizer, epochs
+      @gradient_clip_norm = gradient_clip_norm&.to_f
       @history = []
     end
 
@@ -25,6 +29,7 @@ module NanoLLM
       @epochs.times do |epoch|
         losses = []
         gradient_norms = []
+        clipped_gradients = 0
         token_sequences.each do |tokens|
           logits = @model.forward(tokens)
           losses << @loss_function.forward(logits, tokens)
@@ -35,6 +40,10 @@ module NanoLLM
           norm = gradient_norm(gradients)
           raise FloatDomainError, "gradient norm must be finite" unless norm.finite?
           gradient_norms << norm
+          if @gradient_clip_norm && norm > @gradient_clip_norm
+            gradients = scale_gradients(gradients, @gradient_clip_norm / norm)
+            clipped_gradients += 1
+          end
           @optimizer.step(@model.parameters, gradients)
         end
 
@@ -43,6 +52,8 @@ module NanoLLM
           loss: losses.sum / losses.length.to_f,
           gradient_norm: gradient_norms.empty? ? nil : gradient_norms.sum / gradient_norms.length.to_f,
           max_gradient_norm: gradient_norms.max,
+          clipped_gradients: clipped_gradients,
+          gradient_clip_norm: @gradient_clip_norm,
           learning_rate: @optimizer&.respond_to?(:learning_rate) ? @optimizer.learning_rate : nil
         }
         metrics[:validation_loss] = evaluate_loss(validation_sequences) if validation_sequences
@@ -70,6 +81,19 @@ module NanoLLM
       end
       visit.call(value)
       Math.sqrt(sum_squares)
+    end
+
+    def scale_gradients(value, scale)
+      case value
+      when Array
+        value.map { |child| scale_gradients(child, scale) }
+      when Hash
+        value.transform_values { |child| scale_gradients(child, scale) }
+      when Numeric
+        value * scale
+      else
+        raise ArgumentError, "gradient tree must contain only arrays, hashes, and numeric leaves"
+      end
     end
 
     def evaluate_loss(sequences)
