@@ -76,6 +76,8 @@ module NanoLLM
         role_token = message[:role] == "user" ? "<USER>" : "<ASSISTANT>"
         tokens.concat([role_token, message[:content], "<SEP>"])
       end
+      # Match the training prompt format: generation begins after the assistant role.
+      tokens << "<ASSISTANT>"
       @tokenizer.encode(tokens.join(" "))
     end
   end

@@ -84,27 +84,8 @@ module NanoLLM
       generated = generator.generate(prompt: sample_prompt, max_new_tokens: 12, strategy: :greedy,
                                      eos_token_id: @tokenizer.token_to_id["<EOS>"])
 
-      generation_diagnostics = validation_data.conversations.map do |conversation|
-        user_message = conversation.find { |message| message[:role] == "user" }
-        prompt = @tokenizer.encode("<BOS> <USER> #{user_message[:content]} <SEP> <ASSISTANT>")
-        logits = @model.forward(prompt.last(@config[:architecture][:context_length])).last
-        probabilities = softmax(logits)
-        eos_id = @tokenizer.token_to_id["<EOS>"]
-        output_ids = generator.generate(prompt: prompt, max_new_tokens: 12, strategy: :greedy, eos_token_id: eos_id).drop(prompt.length)
-        response_ids = output_ids.take_while { |id| id != eos_id }
-        {
-          prompt: user_message[:content],
-          first_token: @tokenizer.vocabulary[output_ids.first],
-          eos_probability: probabilities[eos_id],
-          generated_tokens: response_ids.length,
-          response: @tokenizer.decode(response_ids, skip_special_tokens: true)
-        }
-      end
-
       @results = {
         training_objective: instruction_finetuning ? "instruction_finetuning" : "language_modeling",
-        generation_diagnostics: generation_diagnostics,
-        first_token_eos_rate: generation_diagnostics.count { |item| item[:first_token] == "<EOS>" }.to_f / generation_diagnostics.length,
         vocabulary_size: @tokenizer.vocabulary.length,
         architecture: @model.architecture_summary,
         parameter_count: @model.parameter_count,
@@ -126,13 +107,6 @@ module NanoLLM
     end
 
     private
-
-    def softmax(logits)
-      max = logits.max
-      exponents = logits.map { |value| Math.exp(value - max) }
-      total = exponents.sum
-      exponents.map { |value| value / total }
-    end
 
     def build_optimizer(training)
       options = training[:optimizer] || {}
