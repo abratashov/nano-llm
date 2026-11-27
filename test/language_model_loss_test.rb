@@ -80,3 +80,18 @@ class LanguageModelLossTest < Minitest::Test
     assert_equal [0.0, 0.0], gradient[2]
   end
 end
+
+class InstructionTargetMaskTest < Minitest::Test
+  def test_masked_prompt_targets_do_not_contribute_to_loss_or_gradient
+    logits = [[2.0, 0.0], [0.0, 2.0]]
+    tokens = [0, 1, 0]
+    mask = [false, false, true]
+    loss = NanoLLM::LanguageModelLoss.new
+    masked = loss.forward(logits, tokens, target_mask: mask)
+    expected = -Math.log(1.0 / (Math.exp(2.0) + 1.0))
+    assert_in_delta expected, masked, 1e-10
+    gradient = loss.backward(logits, tokens, target_mask: mask)
+    assert_equal [0.0, 0.0], gradient[0]
+    assert_operator gradient[1].map(&:abs).sum, :>, 0.0
+  end
+end

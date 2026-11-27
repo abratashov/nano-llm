@@ -40,12 +40,13 @@ module NanoLLM
         batches = shuffled.each_slice(@batch_size)
         batches.each do |batch|
           batch_gradients = nil
-          batch.each do |tokens|
+          batch.each do |sample|
+            tokens, target_mask = unpack_sample(sample)
             logits = @model.forward(tokens)
-            losses << @loss_function.forward(logits, tokens)
+            losses << forward_loss(logits, tokens, target_mask)
             next unless @optimizer
 
-            gradients = @model.backward(@loss_function.backward(logits, tokens))
+            gradients = @model.backward(backward_loss(logits, tokens, target_mask))
             batch_gradients = accumulate_gradients(batch_gradients, gradients)
           end
           next unless @optimizer
@@ -130,15 +131,36 @@ module NanoLLM
     end
 
     def evaluate_loss(sequences)
-      losses = sequences.map do |tokens|
-        @loss_function.forward(@model.forward(tokens), tokens)
+      losses = sequences.map do |sample|
+        tokens, target_mask = unpack_sample(sample)
+        forward_loss(@model.forward(tokens), tokens, target_mask)
       end
       losses.sum / losses.length.to_f
     end
 
+    def forward_loss(logits, tokens, target_mask)
+      target_mask ? @loss_function.forward(logits, tokens, target_mask: target_mask) : @loss_function.forward(logits, tokens)
+    end
+
+
+    def backward_loss(logits, tokens, target_mask)
+      target_mask ? @loss_function.backward(logits, tokens, target_mask: target_mask) : @loss_function.backward(logits, tokens)
+    end
+
+
+    def unpack_sample(sample)
+      if sample.is_a?(Hash)
+        [sample.fetch(:tokens), sample[:target_mask]]
+      else
+        [sample, nil]
+      end
+    end
+
     def validate_sequences!(sequences)
-      unless sequences.is_a?(Array) && !sequences.empty? && sequences.all? do |tokens|
-        tokens.is_a?(Array) && tokens.length >= 2 && tokens.all? { |id| id.is_a?(Integer) }
+      unless sequences.is_a?(Array) && !sequences.empty? && sequences.all? do |sample|
+        tokens, mask = unpack_sample(sample)
+        tokens.is_a?(Array) && tokens.length >= 2 && tokens.all? { |id| id.is_a?(Integer) } &&
+          (mask.nil? || (mask.is_a?(Array) && mask.length == tokens.length && mask.all? { |value| value == true || value == false }))
       end
         raise ArgumentError, "token_sequences must be a non-empty array of integer token sequences (length >= 2)"
       end

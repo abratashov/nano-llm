@@ -6,15 +6,14 @@ module NanoLLM
 
     # Computes next-token cross-entropy from logits and a token sequence.
     # logits[t] predicts tokens[t + 1]; the final logits row is unused.
-    def forward(logits, tokens)
-      validate_inputs(logits, tokens)
-
-
+    def forward(logits, tokens, target_mask: nil)
+      validate_inputs(logits, tokens, target_mask)
       losses = []
 
       (0...tokens.length - 1).each do |position|
         target = tokens[position + 1]
         next if @ignore_index == target
+        next if target_mask && !target_mask[position + 1]
 
         probabilities = softmax(logits[position])
         probability = probabilities[target]
@@ -28,13 +27,14 @@ module NanoLLM
 
     # Returns the sum of valid next-token losses and the number of targets.
     # This supports corpus-level token-weighted evaluation without changing #forward.
-    def loss_sum_and_count(logits, tokens)
-      validate_inputs(logits, tokens)
+    def loss_sum_and_count(logits, tokens, target_mask: nil)
+      validate_inputs(logits, tokens, target_mask)
       losses = []
 
       (0...tokens.length - 1).each do |position|
         target = tokens[position + 1]
         next if @ignore_index == target
+        next if target_mask && !target_mask[position + 1]
 
         probability = softmax(logits[position])[target]
         losses << -Math.log([probability, Float::MIN].max)
@@ -47,12 +47,10 @@ module NanoLLM
     # Gradient of averaged next-token cross-entropy with respect to logits.
     # Each valid row is (softmax(logits) - one_hot(target)) / valid_positions.
     # Ignored target rows and the final unused logits row contain zeros.
-    def backward(logits, tokens)
-      validate_inputs(logits, tokens)
-
-
+    def backward(logits, tokens, target_mask: nil)
+      validate_inputs(logits, tokens, target_mask)
       positions = (0...tokens.length - 1).reject do |position|
-        @ignore_index == tokens[position + 1]
+        @ignore_index == tokens[position + 1] || (target_mask && !target_mask[position + 1])
       end
       raise ArgumentError, "No targets available to calculate gradient" if positions.empty?
 
@@ -73,7 +71,7 @@ module NanoLLM
 
     private
 
-    def validate_inputs(logits, tokens)
+    def validate_inputs(logits, tokens, target_mask = nil)
       unless logits.is_a?(Array) && tokens.is_a?(Array) && tokens.length >= 2
         raise ArgumentError, "Expected logits and a token sequence with at least two tokens"
       end
@@ -91,6 +89,10 @@ module NanoLLM
         unless row.is_a?(Array) && row.length == vocab_size && row.all? { |value| value.is_a?(Numeric) && value.finite? }
           raise ArgumentError, "Logits must be finite numeric rows of consistent vocabulary size"
         end
+      end
+
+      if target_mask && !(target_mask.is_a?(Array) && target_mask.length == tokens.length && target_mask.all? { |value| value == true || value == false })
+        raise ArgumentError, "target_mask must be a boolean array matching tokens length"
       end
 
       tokens.each do |token|

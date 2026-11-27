@@ -22,3 +22,24 @@ class ConversationEncoderTest < Minitest::Test
     assert_raises(ArgumentError) { @encoder.encode([{ role: "system", content: "Hello" }]) }
   end
 end
+
+class ConversationEncoderInstructionMaskTest < Minitest::Test
+  def setup
+    @tokenizer = NanoLLM::Tokenizer.new.build(["question answer user assistant"])
+    @encoder = NanoLLM::ConversationEncoder.new(tokenizer: @tokenizer)
+  end
+
+  def test_masks_user_tokens_and_marks_assistant_response
+    conversation = [{ role: "user", content: "question" }, { role: "assistant", content: "answer" }]
+    result = @encoder.encode_with_target_mask(conversation)
+    ids = result[:tokens]
+    mask = result[:target_mask]
+    assert_equal ids.length, mask.length
+    user_id = @tokenizer.token_to_id["<USER>"]
+    assistant_id = @tokenizer.token_to_id["<ASSISTANT>"]
+    assert_equal false, mask[ids.index(user_id)]
+    assert_equal false, mask[ids.index(assistant_id)]
+    assert_equal true, mask[ids.index(@tokenizer.token_to_id["answer"])]
+    assert_equal true, mask.last # EOS target
+  end
+end

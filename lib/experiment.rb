@@ -41,10 +41,14 @@ module NanoLLM
         min_frequency: tokenizer_config[:min_frequency] || 1,
         max_vocab_size: tokenizer_config[:max_vocab_size])
       encoder = ConversationEncoder.new(tokenizer: @tokenizer)
-      train_sequences = encoder.encode_dataset(train_data)
-      validation_sequences = encoder.encode_dataset(validation_data)
-      test_sequences = test_data && encoder.encode_dataset(test_data)
-      all_sequences = train_sequences + validation_sequences + (test_sequences || [])
+      instruction_finetuning = (@config[:training][:objective] || "language_modeling").to_s == "instruction_finetuning"
+      train_sequences = instruction_finetuning ? encoder.encode_dataset_with_target_masks(train_data) : encoder.encode_dataset(train_data)
+      validation_sequences = instruction_finetuning ? encoder.encode_dataset_with_target_masks(validation_data) : encoder.encode_dataset(validation_data)
+      test_sequences = test_data && (instruction_finetuning ? encoder.encode_dataset_with_target_masks(test_data) : encoder.encode_dataset(test_data))
+      plain_validation_sequences = instruction_finetuning ? encoder.encode_dataset(validation_data) : validation_sequences
+      plain_test_sequences = instruction_finetuning && test_data ? encoder.encode_dataset(test_data) : test_sequences
+      plain_train_sequences = instruction_finetuning ? encoder.encode_dataset(train_data) : train_sequences
+      all_sequences = plain_train_sequences + plain_validation_sequences + (plain_test_sequences || [])
       longest = all_sequences.map(&:length).max
       if longest > @config[:architecture][:context_length]
         raise ArgumentError, "context_length #{@config[:architecture][:context_length]} is shorter than the longest encoded sequence (#{longest})"
@@ -53,8 +57,8 @@ module NanoLLM
       @model = build_model
       loss = LanguageModelLoss.new(ignore_index: @tokenizer.token_to_id["<PAD>"])
       evaluator = Evaluation.new(model: @model, loss_function: loss)
-      before = evaluator.evaluate(train_sequences)
-      validation_before = evaluator.evaluate(validation_sequences)
+      before = evaluator.evaluate(plain_train_sequences)
+      validation_before = evaluator.evaluate(plain_validation_sequences)
 
       training = @config[:training]
       optimizer = build_optimizer(training)
@@ -71,9 +75,9 @@ module NanoLLM
                             seed: training[:seed])
       @training_history = trainer.fit(train_sequences, validation_sequences: validation_sequences)
 
-      after = evaluator.evaluate(train_sequences)
-      validation_after = evaluator.evaluate(validation_sequences)
-      test_after = test_sequences && evaluator.evaluate(test_sequences)
+      after = evaluator.evaluate(plain_train_sequences)
+      validation_after = evaluator.evaluate(plain_validation_sequences)
+      test_after = plain_test_sequences && evaluator.evaluate(plain_test_sequences)
       generator = TextGenerator.new(model: @model, seed: @config[:training][:seed], context_length: @config[:architecture][:context_length])
       first_user_message = validation_data.conversations.first.find { |message| message[:role] == "user" }
       sample_prompt = @tokenizer.encode("<BOS> <USER> #{first_user_message[:content]} <SEP> <ASSISTANT>")
@@ -81,6 +85,7 @@ module NanoLLM
                                      eos_token_id: @tokenizer.token_to_id["<EOS>"])
 
       @results = {
+        training_objective: instruction_finetuning ? "instruction_finetuning" : "language_modeling",
         vocabulary_size: @tokenizer.vocabulary.length,
         architecture: @model.architecture_summary,
         parameter_count: @model.parameter_count,
