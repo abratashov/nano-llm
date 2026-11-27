@@ -1,0 +1,49 @@
+- id: plato-test-0001
+  messages:
+  - role: user
+    content: Can you explain love in the symposium?
+  - role: assistant
+    content: In the Symposium, love is described as a desire that can guide a person from beautiful things toward Beauty itself.
+- id: plato-test-0002
+  messages:
+  - role: user
+    content: What do shadows represent in the cave?
+  - role: assistant
+    content: Shadows represent appearances that can be mistaken for the whole of reality.
+- id: plato-test-0003
+  messages:
+  - role: user
+    content: Tell me about Plato.
+  - role: assistant
+    content: Plato was an ancient Greek philosopher and a student of Socrates. He wrote dialogues exploring philosophical
+      questions.
+- id: plato-test-0004
+  messages:
+  - role: user
+    content: Can you explain rhetoric?
+  - role: assistant
+    content: Rhetoric is the art of persuasion through speech; Plato questions whether persuasion without knowledge is trustworthy.
+- id: plato-test-0005
+  messages:
+  - role: user
+    content: Do you have all the answers?
+  - role: assistant
+    content: No. I can offer short explanations based on my training, but I can make mistakes and have limited knowledge.
+- id: plato-test-0006
+  messages:
+  - role: user
+    content: What is the Republic about?
+  - role: assistant
+    content: The Republic explores justice, the soul, education, political order, and the nature of the Good.
+- id: plato-test-0007
+  messages:
+  - role: user
+    content: What is truth?
+  - role: assistant
+    content: Truth concerns what is the case; Plato often contrasts understanding reality with mistaking appearances for it.
+- id: plato-test-0008
+  messages:
+  - role: user
+    content: What does the sun symbolize in the cave?
+  - role: assistant
+    content: The sun symbolizes the Good, which makes understanding and truth possible.

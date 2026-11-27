@@ -1,0 +1,26 @@
+model:
+  type: decoder_only_transformer
+
+architecture:
+  embedding_dim: 8
+  num_layers: 1
+  num_heads: 2
+  feed_forward_dim: 16
+  context_length: 64
+
+tokenizer:
+  min_frequency: 1
+  max_vocab_size: 512
+
+training:
+  batch_size: 16
+  objective: instruction_finetuning
+  epochs: 30
+  learning_rate: 0.01
+  seed: 43
+  optimizer:
+    type: adamw
+    weight_decay: 0.0001
+  scheduler:
+    type: cosine
+    minimum_rate: 0.0005
