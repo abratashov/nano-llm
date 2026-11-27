@@ -1,21 +1,8 @@
-# Ruby/editor/OS
-.bundle/
-vendor/
-*.swp
-*.swo
-.DS_Store
-.idea/
-.vscode/
-
-# Generated model artifacts
-artefacts/*/build/*
-!artefacts/*/build/.keep
-artefacts/*/weights/*
-!artefacts/*/weights/.keep
-artefacts/*/checkpoints/*
-!artefacts/*/checkpoints/.keep
-
-# Logs and temporary files
-*.log
-*.tmp
-tmp/
+# Generated model runtime artifacts
+/artefacts/*/config.json
+/artefacts/*/tokenizer.json
+/artefacts/*/checkpoint.json
+/artefacts/*/results.json
+/artefacts/*/build/
+/artefacts/*/checkpoints/
+/artefacts/*/weights/

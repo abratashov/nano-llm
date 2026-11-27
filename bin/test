@@ -1,3 +1,5 @@
 #!/usr/bin/env bash
-
-ruby -Ilib -e 'Dir["test/*_test.rb"].each { |file| require_relative file }'
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+exec ruby -Ilib -e 'Dir["test/*_test.rb"].each { |file| require_relative file }'

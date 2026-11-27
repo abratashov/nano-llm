@@ -2,7 +2,6 @@
 
 A minimal LLM framework implemented from scratch in pure Ruby. The project explores tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
 
-
 ## Principles
 
 - Pure Ruby, using the standard library only.
@@ -31,13 +30,18 @@ nano-llm/
 
 These commands are planned; they are not implemented yet.
 
-
 ```bash
+# Source models live under `artefacts/<model-name>/`, generated artifacts are kept out of Git under the same folder
+# Build model:
 bin/build nano-llm-m1-text-en
-bin/run nano-llm-m1-text-en
 
-# Run experiment
-./bin/run_experiment
+# Run an existing model without training:
+bin/run nano-llm-m1-text-en
+bin/chat nano-llm-m1-text-en # alias
+# Chat commands: `/reset`, `/exit`, `/quit`, or Ctrl+D.
+
+# Experiment smoke test: `bin/run_experiment`
+bin/run_experiment
 ```
 
 ## Development

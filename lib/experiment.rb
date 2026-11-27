@@ -1,3 +1,4 @@
+require "yaml"
 require_relative "tokenizer"
 require_relative "dataset"
 require_relative "conversation_encoder"
@@ -12,15 +13,18 @@ require_relative "sgd"
 require_relative "trainer"
 require_relative "evaluation"
 require_relative "text_generator"
+require_relative "model_factory"
 
 module NanoLLM
   class Experiment
     attr_reader :tokenizer, :model, :training_history, :results
 
-    def initialize(embedding_dim: 8, num_heads: 2, hidden_dim: 16, context_length: 64,
-                   epochs: 40, learning_rate: 0.01, seed: 42)
-      @config = { embedding_dim: embedding_dim, num_heads: num_heads, hidden_dim: hidden_dim,
-                  context_length: context_length, epochs: epochs, learning_rate: learning_rate, seed: seed }
+    DEFAULT_CONFIG_PATH = File.expand_path("../artefacts/nano-llm-m1-text-en/config.yml", __dir__).freeze
+
+    def initialize(config: nil, **overrides)
+      @config = config ? ModelFactory.symbolize_keys(config) : YAML.load_file(DEFAULT_CONFIG_PATH, permitted_classes: [], aliases: false)
+      @config = ModelFactory.symbolize_keys(@config)
+      apply_legacy_overrides!(overrides)
       validate_config!
     end
 
@@ -37,8 +41,8 @@ module NanoLLM
       test_sequences = test_data && encoder.encode_dataset(test_data)
       all_sequences = train_sequences + validation_sequences + (test_sequences || [])
       longest = all_sequences.map(&:length).max
-      if longest > @config[:context_length]
-        raise ArgumentError, "context_length #{@config[:context_length]} is shorter than the longest encoded sequence (#{longest})"
+      if longest > @config[:architecture][:context_length]
+        raise ArgumentError, "context_length #{@config[:architecture][:context_length]} is shorter than the longest encoded sequence (#{longest})"
       end
 
       @model = build_model
@@ -48,14 +52,14 @@ module NanoLLM
       validation_before = evaluator.evaluate(validation_sequences)
 
       trainer = Trainer.new(model: @model, loss_function: loss,
-                            optimizer: SGD.new(learning_rate: @config[:learning_rate]),
-                            epochs: @config[:epochs])
+                            optimizer: SGD.new(learning_rate: @config[:training][:learning_rate]),
+                            epochs: @config[:training][:epochs])
       @training_history = trainer.fit(train_sequences, validation_sequences: validation_sequences)
 
       after = evaluator.evaluate(train_sequences)
       validation_after = evaluator.evaluate(validation_sequences)
       test_after = test_sequences && evaluator.evaluate(test_sequences)
-      generator = TextGenerator.new(model: @model, seed: @config[:seed], context_length: @config[:context_length])
+      generator = TextGenerator.new(model: @model, seed: @config[:training][:seed], context_length: @config[:architecture][:context_length])
       first_user_message = validation_data.conversations.first.find { |message| message[:role] == "user" }
       sample_prompt = @tokenizer.encode("<BOS> <USER> #{first_user_message[:content]} <SEP> <ASSISTANT>")
       generated = generator.generate(prompt: sample_prompt, max_new_tokens: 12, strategy: :greedy,
@@ -80,25 +84,36 @@ module NanoLLM
     private
 
     def build_model
-      dim = @config[:embedding_dim]
-      embedding = Embedding.new(vocab_size: @tokenizer.vocabulary.length, embedding_dim: dim, seed: @config[:seed])
-      positional = PositionalEncoding.new(embedding_dim: dim, max_length: @config[:context_length])
-      attention = MultiHeadAttention.new(embedding_dim: dim, num_heads: @config[:num_heads], seed: @config[:seed] + 1)
-      feed_forward = FeedForward.new(input_dim: dim, hidden_dim: @config[:hidden_dim], seed: @config[:seed] + 2)
-      block = TransformerBlock.new(embedding_dim: dim, attention: attention, feed_forward: feed_forward)
-      DecoderOnlyTransformer.new(vocab_size: @tokenizer.vocabulary.length, embedding_dim: dim,
-                                 embedding: embedding, positional_encoding: positional, blocks: [block],
-                                 seed: @config[:seed] + 3)
+      ModelFactory.build(tokenizer: @tokenizer, config: @config)
+    end
+
+    def apply_legacy_overrides!(overrides)
+      allowed = %i[epochs learning_rate seed]
+      unknown = overrides.keys - allowed
+      raise ArgumentError, "unknown experiment options: #{unknown.join(', ')}" unless unknown.empty?
+
+      overrides.each { |key, value| @config[:training][key] = value }
     end
 
     def validate_config!
-      %i[embedding_dim num_heads hidden_dim context_length epochs].each do |key|
-        value = @config[key]
+      raise ArgumentError, "model type must be decoder_only_transformer" unless
+        @config.fetch(:model).fetch(:type) == "decoder_only_transformer"
+
+      architecture = @config.fetch(:architecture)
+      training = @config.fetch(:training)
+      %i[embedding_dim num_layers num_heads feed_forward_dim context_length].each do |key|
+        value = architecture[key]
         raise ArgumentError, "#{key} must be a positive integer" unless value.is_a?(Integer) && value.positive?
       end
-      raise ArgumentError, "embedding_dim must be divisible by num_heads" unless (@config[:embedding_dim] % @config[:num_heads]).zero?
-      value = @config[:learning_rate]
-      raise ArgumentError, "learning_rate must be positive and finite" unless value.is_a?(Numeric) && value.positive? && value.finite?
+      unless (architecture[:embedding_dim] % architecture[:num_heads]).zero?
+        raise ArgumentError, "embedding_dim must be divisible by num_heads"
+      end
+      raise ArgumentError, "epochs must be a positive integer" unless training[:epochs].is_a?(Integer) && training[:epochs].positive?
+      raise ArgumentError, "seed must be an integer" unless training[:seed].is_a?(Integer)
+      value = training[:learning_rate]
+      unless value.is_a?(Numeric) && value.positive? && value.finite?
+        raise ArgumentError, "learning_rate must be positive and finite"
+      end
     end
   end
 end
