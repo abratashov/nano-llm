@@ -52,6 +52,30 @@ Run tests with Ruby's bundled Minitest (no additional gem installation needed):
 bin/test
 ```
 
+## Model settings
+
+**Optimizers and learning-rate schedules**
+
+Training supports optimizers:
+- `sgd` (default).
+- `adam` include `beta1`, `beta2`, and `epsilon`.
+- `adamw` additionally supports `weight_decay`.
+
+Learning-rate scheduling supports `constant` (default), `exponential`, and `cosine`, configured under `training.scheduler`. For example:
+
+```yaml
+training:
+  optimizer:
+    type: adamw
+    weight_decay: 0.01
+  scheduler:
+    type: cosine
+    minimum_rate: 0.0001
+```
+
+Training history records learning rate, optimizer steps, gradient norms, and clipping counts per epoch.
+
+
 ## Roadmap
 
 1. Initialize project structure and documentation.

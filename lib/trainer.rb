@@ -2,7 +2,7 @@ module NanoLLM
   class Trainer
     attr_reader :history
 
-    def initialize(model:, loss_function:, optimizer: nil, epochs: 1, batch_size: 1, seed: 42, gradient_clip_norm: nil)
+    def initialize(model:, loss_function:, optimizer: nil, epochs: 1, batch_size: 1, seed: 42, gradient_clip_norm: nil, scheduler: nil)
       raise ArgumentError, "epochs must be a positive integer" unless epochs.is_a?(Integer) && epochs.positive?
       raise ArgumentError, "batch_size must be a positive integer" unless batch_size.is_a?(Integer) && batch_size.positive?
       raise ArgumentError, "seed must be an integer" unless seed.is_a?(Integer)
@@ -19,6 +19,7 @@ module NanoLLM
       @model, @loss_function, @optimizer, @epochs = model, loss_function, optimizer, epochs
       @batch_size, @seed = batch_size, seed
       @gradient_clip_norm = gradient_clip_norm&.to_f
+      @scheduler = scheduler
       @history = []
     end
 
@@ -31,6 +32,7 @@ module NanoLLM
       @history = []
       random = Random.new(@seed)
       @epochs.times do |epoch|
+        @optimizer.learning_rate = @scheduler.rate_for(epoch + 1) if @scheduler && @optimizer.respond_to?(:learning_rate=)
         losses = []
         gradient_norms = []
         clipped_gradients = 0
@@ -68,6 +70,7 @@ module NanoLLM
           clipped_gradients: clipped_gradients,
           batch_size: @batch_size,
           optimizer_steps: gradient_norms.length,
+          learning_rate_history: @optimizer&.respond_to?(:learning_rate) ? @optimizer.learning_rate : nil,
           gradient_clip_norm: @gradient_clip_norm,
           learning_rate: @optimizer&.respond_to?(:learning_rate) ? @optimizer.learning_rate : nil
         }

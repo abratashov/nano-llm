@@ -10,6 +10,8 @@ require_relative "transformer_block"
 require_relative "decoder_only_transformer"
 require_relative "language_model_loss"
 require_relative "sgd"
+require_relative "optimizers"
+require_relative "learning_rate_scheduler"
 require_relative "trainer"
 require_relative "evaluation"
 require_relative "text_generator"
@@ -51,11 +53,19 @@ module NanoLLM
       before = evaluator.evaluate(train_sequences)
       validation_before = evaluator.evaluate(validation_sequences)
 
+      training = @config[:training]
+      optimizer = build_optimizer(training)
+      scheduler_config = training[:scheduler] || { type: "constant" }
+      scheduler = LearningRateScheduler.new(type: scheduler_config[:type] || scheduler_config["type"] || "constant",
+        initial_rate: training[:learning_rate], epochs: training[:epochs],
+        decay_rate: scheduler_config[:decay_rate] || scheduler_config["decay_rate"] || 0.95,
+        minimum_rate: scheduler_config[:minimum_rate] || scheduler_config["minimum_rate"] || 0.0)
       trainer = Trainer.new(model: @model, loss_function: loss,
-                            optimizer: SGD.new(learning_rate: @config[:training][:learning_rate]),
-                            epochs: @config[:training][:epochs],
-                            batch_size: @config[:training][:batch_size],
-                            seed: @config[:training][:seed])
+                            optimizer: optimizer,
+                            scheduler: scheduler,
+                            epochs: training[:epochs],
+                            batch_size: training[:batch_size],
+                            seed: training[:seed])
       @training_history = trainer.fit(train_sequences, validation_sequences: validation_sequences)
 
       after = evaluator.evaluate(train_sequences)
@@ -84,6 +94,25 @@ module NanoLLM
     end
 
     private
+
+    def build_optimizer(training)
+      options = training[:optimizer] || {}
+      type = options[:type] || options["type"] || "sgd"
+      case type.to_s.downcase
+      when "sgd" then SGD.new(learning_rate: training[:learning_rate])
+      when "adam" then Adam.new(learning_rate: training[:learning_rate],
+        beta1: options[:beta1] || options["beta1"] || 0.9,
+        beta2: options[:beta2] || options["beta2"] || 0.999,
+        epsilon: options[:epsilon] || options["epsilon"] || 1e-8)
+      when "adamw" then AdamW.new(learning_rate: training[:learning_rate],
+        weight_decay: options[:weight_decay] || options["weight_decay"] || 0.01,
+        beta1: options[:beta1] || options["beta1"] || 0.9,
+        beta2: options[:beta2] || options["beta2"] || 0.999,
+        epsilon: options[:epsilon] || options["epsilon"] || 1e-8)
+      else raise ArgumentError, "unsupported optimizer: #{type}"
+      end
+    end
+
 
     def build_model
       ModelFactory.build(tokenizer: @tokenizer, config: @config)
