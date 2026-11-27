@@ -47,4 +47,27 @@ class TextGeneratorTest < Minitest::Test
     assert_raises(ArgumentError) { generator.generate(prompt: [0], max_new_tokens: 1, strategy: :beam) }
     assert_raises(ArgumentError) { generator.generate(prompt: [0], max_new_tokens: 1, top_k: 5) }
   end
+  def test_top_p_sampling_is_reproducible
+    model_a = FixedModel.new([4.0, 3.0, 2.0, 1.0])
+    model_b = FixedModel.new([4.0, 3.0, 2.0, 1.0])
+    options = { prompt: [0], max_new_tokens: 20, strategy: :sample, top_p: 0.7 }
+    assert_equal NanoLLM::TextGenerator.new(model: model_a, seed: 9).generate(**options),
+                NanoLLM::TextGenerator.new(model: model_b, seed: 9).generate(**options)
+  end
+
+
+  def test_repetition_penalty_can_change_greedy_choice
+    model = FixedModel.new([2.0, 1.8, 0.0, 0.0])
+    result = NanoLLM::TextGenerator.new(model: model).generate(prompt: [0], max_new_tokens: 1, repetition_penalty: 2.0)
+    assert_equal [0, 1], result
+  end
+
+
+  def test_rejects_invalid_top_p_and_repetition_penalty
+    generator = NanoLLM::TextGenerator.new(model: FixedModel.new([0.0, 1.0, 0.0, 0.0]))
+    assert_raises(ArgumentError) { generator.generate(prompt: [0], max_new_tokens: 1, top_p: 0.0) }
+    assert_raises(ArgumentError) { generator.generate(prompt: [0], max_new_tokens: 1, top_p: 1.1) }
+    assert_raises(ArgumentError) { generator.generate(prompt: [0], max_new_tokens: 1, repetition_penalty: 0.5) }
+  end
+
 end

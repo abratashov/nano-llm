@@ -5,15 +5,13 @@ module NanoLLM
       if context_length && (!context_length.is_a?(Integer) || !context_length.positive?)
         raise ArgumentError, "context_length must be a positive integer"
       end
-      @model = model
-      @random = Random.new(seed)
-      @context_length = context_length
+      @model, @random, @context_length = model, Random.new(seed), context_length
     end
 
-    # Returns the prompt followed by up to max_new_tokens generated token IDs.
-    # strategy: :greedy or :sample. top_k restricts sampling to the highest logits.
+    # Returns prompt plus generated token IDs. Sampling supports temperature, top-k,
+    # nucleus (top-p), and repetition penalty.
     def generate(prompt:, max_new_tokens:, strategy: :greedy, temperature: 1.0,
-                 top_k: nil, eos_token_id: nil)
+                top_k: nil, top_p: 1.0, repetition_penalty: 1.0, eos_token_id: nil)
       validate_prompt!(prompt)
       raise ArgumentError, "max_new_tokens must be a non-negative integer" unless max_new_tokens.is_a?(Integer) && max_new_tokens >= 0
       raise ArgumentError, "strategy must be :greedy or :sample" unless %i[greedy sample].include?(strategy)
@@ -22,6 +20,12 @@ module NanoLLM
       end
       if top_k && (!top_k.is_a?(Integer) || !top_k.positive? || top_k > @model.vocab_size)
         raise ArgumentError, "top_k must be an integer between 1 and vocab_size"
+      end
+      unless top_p.is_a?(Numeric) && top_p.finite? && top_p.positive? && top_p <= 1.0
+        raise ArgumentError, "top_p must be in (0, 1]"
+      end
+      unless repetition_penalty.is_a?(Numeric) && repetition_penalty.finite? && repetition_penalty >= 1.0
+        raise ArgumentError, "repetition_penalty must be a finite number >= 1"
       end
       if !eos_token_id.nil? && (!eos_token_id.is_a?(Integer) || eos_token_id < 0 || eos_token_id >= @model.vocab_size)
         raise ArgumentError, "eos_token_id must be within the model vocabulary"
@@ -33,7 +37,8 @@ module NanoLLM
         logits = @model.forward(context)
         row = logits.is_a?(Array) && logits.last
         validate_logits!(row)
-        next_id = strategy == :greedy ? row.each_with_index.max_by { |value, _index| value }[1] : sample(row, temperature, top_k)
+        adjusted = apply_repetition_penalty(row, generated, repetition_penalty)
+        next_id = strategy == :greedy ? adjusted.each_with_index.max_by { |value, _| value }[1] : sample(adjusted, temperature, top_k, top_p)
         generated << next_id
         break if !eos_token_id.nil? && next_id == eos_token_id
       end
@@ -54,11 +59,30 @@ module NanoLLM
       end
     end
 
-    def sample(logits, temperature, top_k)
-      candidates = logits.each_with_index.to_a
-      candidates = candidates.sort_by { |value, _index| -value }.first(top_k) if top_k
+    def apply_repetition_penalty(logits, generated, penalty)
+      return logits if penalty == 1.0
+      adjusted = logits.dup
+      generated.uniq.each do |token_id|
+        adjusted[token_id] = adjusted[token_id] >= 0 ? adjusted[token_id] / penalty : adjusted[token_id] * penalty
+      end
+      adjusted
+    end
+
+    def sample(logits, temperature, top_k, top_p)
+      candidates = logits.each_with_index.to_a.sort_by { |value, _| -value }
+      candidates = candidates.first(top_k) if top_k
       max_logit = candidates.map(&:first).max
-      weights = candidates.map { |value, _index| Math.exp((value - max_logit) / temperature) }
+      weights = candidates.map { |value, _| Math.exp((value - max_logit) / temperature) }
+      if top_p < 1.0
+        total = weights.sum
+        cumulative = 0.0
+        keep_count = weights.each_index.find do |index|
+          cumulative += weights[index] / total
+          cumulative >= top_p
+        end
+        candidates = candidates.first((keep_count || candidates.length - 1) + 1)
+        weights = weights.first(candidates.length)
+      end
       total = weights.sum
       threshold = @random.rand * total
       cumulative = 0.0

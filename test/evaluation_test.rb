@@ -21,6 +21,8 @@ class EvaluationTest < Minitest::Test
     assert_in_delta 0.5, result[:loss], 1e-12
     assert_in_delta Math.exp(0.5), result[:perplexity], 1e-12
     assert_equal 2, result[:examples]
+    assert_in_delta 0.5, result[:token_accuracy], 1e-12
+    assert_equal 2, result[:target_tokens]
   end
 
   class CountedLoss
