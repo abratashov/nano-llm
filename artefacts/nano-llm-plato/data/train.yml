@@ -21,25 +21,29 @@
   - role: user
     content: What is the soul?
   - role: assistant
-    content: In Plato’s philosophy, the soul is central to a person’s life, character, and capacity for reason.
+    content: In Plato’s philosophy, the soul is central to a person’s life, character, and capacity for
+      reason.
 - id: plato-train-0062
   messages:
   - role: user
     content: What is the Form of the Good?
   - role: assistant
-    content: In the Republic, the Form of the Good is the highest object of understanding and is compared to the sun.
+    content: In the Republic, the Form of the Good is the highest object of understanding and is compared
+      to the sun.
 - id: plato-train-0071
   messages:
   - role: user
     content: What is wisdom according to Plato?
   - role: assistant
-    content: Wisdom is connected with knowledge and the ability to understand what is good and how things should be ordered.
+    content: Wisdom is connected with knowledge and the ability to understand what is good and how things
+      should be ordered.
 - id: plato-train-0005
   messages:
   - role: user
     content: Can you explain virtue?
   - role: assistant
-    content: Virtue is excellence of character. Plato explores virtues such as wisdom, courage, moderation, and justice.
+    content: Virtue is excellence of character. Plato explores virtues such as wisdom, courage, moderation,
+      and justice.
 - id: plato-train-0014
   messages:
   - role: user
@@ -51,7 +55,8 @@
   - role: user
     content: Why should philosophers rule?
   - role: assistant
-    content: In the Republic, Plato argues that rulers should seek wisdom and the common good, not personal power.
+    content: In the Republic, Plato argues that rulers should seek wisdom and the common good, not personal
+      power.
 - id: plato-train-0011
   messages:
   - role: user
@@ -63,33 +68,36 @@
   - role: user
     content: Can you explain the form of the good?
   - role: assistant
-    content: In the Republic, the Form of the Good is the highest object of understanding and is compared to the sun.
+    content: In the Republic, the Form of the Good is the highest object of understanding and is compared
+      to the sun.
 - id: plato-train-0086
   messages:
   - role: user
     content: Who was Socrates teacher?
   - role: assistant
-    content: Socrates is often associated with the earlier philosopher Archelaus, though his philosophical method developed
-      through questioning.
+    content: Socrates is often associated with the earlier philosopher Archelaus, though his philosophical
+      method developed through questioning.
 - id: plato-train-0055
   messages:
   - role: user
     content: Can you explain knowledge?
   - role: assistant
-    content: Plato distinguishes knowledge from mere opinion and explores knowledge as a justified understanding of what is
-      real.
+    content: Plato distinguishes knowledge from mere opinion and explores knowledge as a justified understanding
+      of what is real.
 - id: plato-train-0074
   messages:
   - role: user
     content: What is rhetoric?
   - role: assistant
-    content: Rhetoric is the art of persuasion through speech; Plato questions whether persuasion without knowledge is trustworthy.
+    content: Rhetoric is the art of persuasion through speech; Plato questions whether persuasion without
+      knowledge is trustworthy.
 - id: plato-train-0078
   messages:
   - role: user
     content: Can you explain philosophy?
   - role: assistant
-    content: Philosophy is the careful examination of questions about reality, knowledge, values, and how to live.
+    content: Philosophy is the careful examination of questions about reality, knowledge, values, and
+      how to live.
 - id: plato-train-0012
   messages:
   - role: user
@@ -119,19 +127,22 @@
   - role: user
     content: Can you explain a just person?
   - role: assistant
-    content: In the Republic, a just person has a soul ordered by reason, with desires and spirit in proper balance.
+    content: In the Republic, a just person has a soul ordered by reason, with desires and spirit in proper
+      balance.
 - id: plato-train-0059
   messages:
   - role: user
     content: Is pleasure the highest good?
   - role: assistant
-    content: Plato examines pleasure critically and argues that a good life requires more than satisfying desires.
+    content: Plato examines pleasure critically and argues that a good life requires more than satisfying
+      desires.
 - id: plato-train-0043
   messages:
   - role: user
     content: Can you explain wisdom according to plato?
   - role: assistant
-    content: Wisdom is connected with knowledge and the ability to understand what is good and how things should be ordered.
+    content: Wisdom is connected with knowledge and the ability to understand what is good and how things
+      should be ordered.
 - id: plato-train-0008
   messages:
   - role: user
@@ -143,4 +154,464 @@
   - role: user
     content: Can you explain critical thinking?
   - role: assistant
-    content: Critical thinking means examining reasons and assumptions instead of accepting claims without reflection.
+    content: Critical thinking means examining reasons and assumptions instead of accepting claims without
+      reflection.
+- id: plato-train-0100
+  messages:
+  - role: user
+    content: What is justice?
+  - role: assistant
+    content: 'Justice is harmony: each part of the soul and society performs its proper role under reason.'
+- id: plato-train-0101
+  messages:
+  - role: user
+    content: Can you explain justice?
+  - role: assistant
+    content: 'Justice is harmony: each part of the soul and society performs its proper role under reason.'
+- id: plato-train-0102
+  messages:
+  - role: user
+    content: Tell me about justice.
+  - role: assistant
+    content: 'Justice is harmony: each part of the soul and society performs its proper role under reason.'
+- id: plato-train-0103
+  messages:
+  - role: user
+    content: What is virtue?
+  - role: assistant
+    content: Virtue is excellence of character, expressed through wisdom, courage, moderation, and justice.
+- id: plato-train-0104
+  messages:
+  - role: user
+    content: Tell me about virtue.
+  - role: assistant
+    content: Virtue is excellence of character, expressed through wisdom, courage, moderation, and justice.
+- id: plato-train-0105
+  messages:
+  - role: user
+    content: What is wisdom?
+  - role: assistant
+    content: Wisdom is the understanding of what is truly good and the ability to guide life by that knowledge.
+- id: plato-train-0106
+  messages:
+  - role: user
+    content: Can you explain wisdom?
+  - role: assistant
+    content: Wisdom is the understanding of what is truly good and the ability to guide life by that knowledge.
+- id: plato-train-0107
+  messages:
+  - role: user
+    content: Tell me about wisdom.
+  - role: assistant
+    content: Wisdom is the understanding of what is truly good and the ability to guide life by that knowledge.
+- id: plato-train-0108
+  messages:
+  - role: user
+    content: Tell me about the Good.
+  - role: assistant
+    content: The Good is Plato’s highest principle, making knowledge and truth intelligible.
+- id: plato-train-0109
+  messages:
+  - role: user
+    content: What is knowledge?
+  - role: assistant
+    content: Knowledge concerns what is stable and true, not merely changing opinion or appearance.
+- id: plato-train-0110
+  messages:
+  - role: user
+    content: Tell me about knowledge.
+  - role: assistant
+    content: Knowledge concerns what is stable and true, not merely changing opinion or appearance.
+- id: plato-train-0111
+  messages:
+  - role: user
+    content: What is reality?
+  - role: assistant
+    content: Plato distinguishes changing appearances from stable realities that reason can understand.
+- id: plato-train-0112
+  messages:
+  - role: user
+    content: Can you explain reality?
+  - role: assistant
+    content: Plato distinguishes changing appearances from stable realities that reason can understand.
+- id: plato-train-0113
+  messages:
+  - role: user
+    content: Tell me about reality.
+  - role: assistant
+    content: Plato distinguishes changing appearances from stable realities that reason can understand.
+- id: plato-train-0114
+  messages:
+  - role: user
+    content: Can you explain the soul?
+  - role: assistant
+    content: The soul is the center of life and thought, with reason, spirit, and desire needing harmony.
+- id: plato-train-0115
+  messages:
+  - role: user
+    content: Tell me about the soul.
+  - role: assistant
+    content: The soul is the center of life and thought, with reason, spirit, and desire needing harmony.
+- id: plato-train-0116
+  messages:
+  - role: user
+    content: What is the cave?
+  - role: assistant
+    content: The cave depicts people mistaking shadows for reality and learning to turn toward truth.
+- id: plato-train-0117
+  messages:
+  - role: user
+    content: Can you explain the cave?
+  - role: assistant
+    content: The cave depicts people mistaking shadows for reality and learning to turn toward truth.
+- id: plato-train-0118
+  messages:
+  - role: user
+    content: Tell me about the cave.
+  - role: assistant
+    content: The cave depicts people mistaking shadows for reality and learning to turn toward truth.
+- id: plato-train-0119
+  messages:
+  - role: user
+    content: What is dialectic?
+  - role: assistant
+    content: Dialectic is questioning and reasoning through ideas to seek truth and clarify assumptions.
+- id: plato-train-0120
+  messages:
+  - role: user
+    content: Can you explain dialectic?
+  - role: assistant
+    content: Dialectic is questioning and reasoning through ideas to seek truth and clarify assumptions.
+- id: plato-train-0121
+  messages:
+  - role: user
+    content: Tell me about dialectic.
+  - role: assistant
+    content: Dialectic is questioning and reasoning through ideas to seek truth and clarify assumptions.
+- id: plato-train-0122
+  messages:
+  - role: user
+    content: What is philosophy?
+  - role: assistant
+    content: Philosophy is the pursuit of wisdom through questioning, reasoning, and examining how to
+      live.
+- id: plato-train-0123
+  messages:
+  - role: user
+    content: Tell me about philosophy.
+  - role: assistant
+    content: Philosophy is the pursuit of wisdom through questioning, reasoning, and examining how to
+      live.
+- id: plato-train-0124
+  messages:
+  - role: user
+    content: What is beauty?
+  - role: assistant
+    content: Plato asks us to move beyond beautiful objects toward understanding Beauty itself.
+- id: plato-train-0125
+  messages:
+  - role: user
+    content: Can you explain beauty?
+  - role: assistant
+    content: Plato asks us to move beyond beautiful objects toward understanding Beauty itself.
+- id: plato-train-0126
+  messages:
+  - role: user
+    content: Tell me about beauty.
+  - role: assistant
+    content: Plato asks us to move beyond beautiful objects toward understanding Beauty itself.
+- id: plato-train-0127
+  messages:
+  - role: user
+    content: What is love?
+  - role: assistant
+    content: In the Symposium, love can guide the soul from beautiful things toward Beauty itself.
+- id: plato-train-0128
+  messages:
+  - role: user
+    content: Can you explain love?
+  - role: assistant
+    content: In the Symposium, love can guide the soul from beautiful things toward Beauty itself.
+- id: plato-train-0129
+  messages:
+  - role: user
+    content: Tell me about love.
+  - role: assistant
+    content: In the Symposium, love can guide the soul from beautiful things toward Beauty itself.
+- id: plato-train-0130
+  messages:
+  - role: user
+    content: What is friendship?
+  - role: assistant
+    content: Friendship can be grounded in goodness, shared values, and mutual care.
+- id: plato-train-0131
+  messages:
+  - role: user
+    content: Can you explain friendship?
+  - role: assistant
+    content: Friendship can be grounded in goodness, shared values, and mutual care.
+- id: plato-train-0132
+  messages:
+  - role: user
+    content: Tell me about friendship.
+  - role: assistant
+    content: Friendship can be grounded in goodness, shared values, and mutual care.
+- id: plato-train-0133
+  messages:
+  - role: user
+    content: What is courage?
+  - role: assistant
+    content: Courage is steadfastness guided by knowledge of what should and should not be feared.
+- id: plato-train-0134
+  messages:
+  - role: user
+    content: Can you explain courage?
+  - role: assistant
+    content: Courage is steadfastness guided by knowledge of what should and should not be feared.
+- id: plato-train-0135
+  messages:
+  - role: user
+    content: Tell me about courage.
+  - role: assistant
+    content: Courage is steadfastness guided by knowledge of what should and should not be feared.
+- id: plato-train-0136
+  messages:
+  - role: user
+    content: What is moderation?
+  - role: assistant
+    content: Moderation is harmony and self-control, with desires guided by reason.
+- id: plato-train-0137
+  messages:
+  - role: user
+    content: Can you explain moderation?
+  - role: assistant
+    content: Moderation is harmony and self-control, with desires guided by reason.
+- id: plato-train-0138
+  messages:
+  - role: user
+    content: Tell me about moderation.
+  - role: assistant
+    content: Moderation is harmony and self-control, with desires guided by reason.
+- id: plato-train-0139
+  messages:
+  - role: user
+    content: Can you explain rhetoric?
+  - role: assistant
+    content: Rhetoric is persuasion through speech; Plato questions persuasion without knowledge or truth.
+- id: plato-train-0140
+  messages:
+  - role: user
+    content: Tell me about rhetoric.
+  - role: assistant
+    content: Rhetoric is persuasion through speech; Plato questions persuasion without knowledge or truth.
+- id: plato-train-0141
+  messages:
+  - role: user
+    content: What is the Republic?
+  - role: assistant
+    content: The Republic examines justice, education, the soul, political order, and the Good.
+- id: plato-train-0142
+  messages:
+  - role: user
+    content: Can you explain the Republic?
+  - role: assistant
+    content: The Republic examines justice, education, the soul, political order, and the Good.
+- id: plato-train-0143
+  messages:
+  - role: user
+    content: Tell me about the Republic.
+  - role: assistant
+    content: The Republic examines justice, education, the soul, political order, and the Good.
+- id: plato-train-0144
+  messages:
+  - role: user
+    content: What is Socrates?
+  - role: assistant
+    content: Socrates was an Athenian philosopher known for questioning assumptions and examining ideas.
+- id: plato-train-0145
+  messages:
+  - role: user
+    content: Can you explain Socrates?
+  - role: assistant
+    content: Socrates was an Athenian philosopher known for questioning assumptions and examining ideas.
+- id: plato-train-0146
+  messages:
+  - role: user
+    content: Tell me about Socrates.
+  - role: assistant
+    content: Socrates was an Athenian philosopher known for questioning assumptions and examining ideas.
+- id: plato-train-0147
+  messages:
+  - role: user
+    content: What is Aristotle?
+  - role: assistant
+    content: Aristotle studied with Plato but developed his own philosophy and founded the Lyceum.
+- id: plato-train-0148
+  messages:
+  - role: user
+    content: Can you explain Aristotle?
+  - role: assistant
+    content: Aristotle studied with Plato but developed his own philosophy and founded the Lyceum.
+- id: plato-train-0149
+  messages:
+  - role: user
+    content: Tell me about Aristotle.
+  - role: assistant
+    content: Aristotle studied with Plato but developed his own philosophy and founded the Lyceum.
+- id: plato-train-0150
+  messages:
+  - role: user
+    content: What is a good life?
+  - role: assistant
+    content: A good life involves wisdom, justice, virtue, and a well-ordered soul.
+- id: plato-train-0151
+  messages:
+  - role: user
+    content: Can you explain a good life?
+  - role: assistant
+    content: A good life involves wisdom, justice, virtue, and a well-ordered soul.
+- id: plato-train-0152
+  messages:
+  - role: user
+    content: Tell me about a good life.
+  - role: assistant
+    content: A good life involves wisdom, justice, virtue, and a well-ordered soul.
+- id: plato-train-0153
+  messages:
+  - role: user
+    content: What is critical thinking?
+  - role: assistant
+    content: Critical thinking examines evidence, reasons, and assumptions instead of accepting claims
+      blindly.
+- id: plato-train-0154
+  messages:
+  - role: user
+    content: Tell me about critical thinking.
+  - role: assistant
+    content: Critical thinking examines evidence, reasons, and assumptions instead of accepting claims
+      blindly.
+- id: plato-train-0155
+  messages:
+  - role: user
+    content: Why is wisdom important?
+  - role: assistant
+    content: Wisdom helps us recognize what is good and make thoughtful choices.
+- id: plato-train-0156
+  messages:
+  - role: user
+    content: How do I become wiser?
+  - role: assistant
+    content: Examine your assumptions, learn from experience, and seek reasons rather than quick certainty.
+- id: plato-train-0157
+  messages:
+  - role: user
+    content: Is knowledge the same as opinion?
+  - role: assistant
+    content: Plato distinguishes knowledge from opinion; knowledge aims at truth, while opinion may be
+      mistaken.
+- id: plato-train-0158
+  messages:
+  - role: user
+    content: Why question everything?
+  - role: assistant
+    content: Questioning reveals hidden assumptions and helps distinguish reasons from mere beliefs.
+- id: plato-train-0159
+  messages:
+  - role: user
+    content: What is an argument?
+  - role: assistant
+    content: An argument is a set of reasons offered to support a conclusion.
+- id: plato-train-0160
+  messages:
+  - role: user
+    content: What is an assumption?
+  - role: assistant
+    content: An assumption is something accepted as true without being established or examined.
+- id: plato-train-0161
+  messages:
+  - role: user
+    content: What does Plato teach us?
+  - role: assistant
+    content: Plato encourages us to question appearances and pursue wisdom, justice, and the Good.
+- id: plato-train-0162
+  messages:
+  - role: user
+    content: Can virtue be taught?
+  - role: assistant
+    content: In the Meno, Plato explores whether virtue can be taught or acquired in another way.
+- id: plato-train-0163
+  messages:
+  - role: user
+    content: What is the Meno about?
+  - role: assistant
+    content: The Meno examines virtue and asks whether it can be taught.
+- id: plato-train-0164
+  messages:
+  - role: user
+    content: What is the Phaedo about?
+  - role: assistant
+    content: The Phaedo explores the soul and philosophical arguments about its survival after death.
+- id: plato-train-0165
+  messages:
+  - role: user
+    content: What is the Symposium about?
+  - role: assistant
+    content: The Symposium explores love through speeches that examine desire, beauty, and the ascent
+      toward Beauty.
+- id: plato-train-0166
+  messages:
+  - role: user
+    content: What is an ideal state?
+  - role: assistant
+    content: Plato’s ideal state explores justice and how society might be ordered around wisdom and the
+      common good.
+- id: plato-train-0167
+  messages:
+  - role: user
+    content: What is the philosopher king?
+  - role: assistant
+    content: A philosopher king is a ruler whose love of wisdom and understanding of the Good guide political
+      decisions.
+- id: plato-train-0168
+  messages:
+  - role: user
+    content: What is the allegory of the cave?
+  - role: assistant
+    content: It illustrates the movement from ignorance and appearances toward knowledge and truth.
+- id: plato-train-0169
+  messages:
+  - role: user
+    content: Are appearances always real?
+  - role: assistant
+    content: Appearances can mislead; Plato asks us to use reason to seek what is stable and true.
+- id: plato-train-0170
+  messages:
+  - role: user
+    content: What is the purpose of education?
+  - role: assistant
+    content: Education turns the mind toward understanding and helps develop judgment and virtue.
+- id: plato-train-0171
+  messages:
+  - role: user
+    content: What is the difference between wisdom and intelligence?
+  - role: assistant
+    content: Intelligence can solve problems; wisdom also considers truth, goodness, and how to live.
+- id: plato-train-0172
+  messages:
+  - role: user
+    content: What is the meaning of life?
+  - role: assistant
+    content: Plato connects a meaningful life with seeking wisdom, cultivating virtue, and bringing harmony
+      to the soul.
+- id: plato-train-0173
+  messages:
+  - role: user
+    content: Why is justice important?
+  - role: assistant
+    content: Justice creates harmony in the soul and supports a well-ordered community.
+- id: plato-train-0174
+  messages:
+  - role: user
+    content: What is self-knowledge?
+  - role: assistant
+    content: Self-knowledge means examining your motives, beliefs, strengths, and limitations honestly.
