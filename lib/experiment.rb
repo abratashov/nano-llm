@@ -53,7 +53,9 @@ module NanoLLM
 
       trainer = Trainer.new(model: @model, loss_function: loss,
                             optimizer: SGD.new(learning_rate: @config[:training][:learning_rate]),
-                            epochs: @config[:training][:epochs])
+                            epochs: @config[:training][:epochs],
+                            batch_size: @config[:training][:batch_size],
+                            seed: @config[:training][:seed])
       @training_history = trainer.fit(train_sequences, validation_sequences: validation_sequences)
 
       after = evaluator.evaluate(train_sequences)
@@ -88,7 +90,7 @@ module NanoLLM
     end
 
     def apply_legacy_overrides!(overrides)
-      allowed = %i[epochs learning_rate seed]
+      allowed = %i[epochs learning_rate seed batch_size]
       unknown = overrides.keys - allowed
       raise ArgumentError, "unknown experiment options: #{unknown.join(', ')}" unless unknown.empty?
 
@@ -109,6 +111,7 @@ module NanoLLM
         raise ArgumentError, "embedding_dim must be divisible by num_heads"
       end
       raise ArgumentError, "epochs must be a positive integer" unless training[:epochs].is_a?(Integer) && training[:epochs].positive?
+      raise ArgumentError, "batch_size must be a positive integer" unless training[:batch_size].is_a?(Integer) && training[:batch_size].positive?
       raise ArgumentError, "seed must be an integer" unless training[:seed].is_a?(Integer)
       value = training[:learning_rate]
       unless value.is_a?(Numeric) && value.positive? && value.finite?

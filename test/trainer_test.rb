@@ -51,6 +51,50 @@ class TrainerTest < Minitest::Test
     assert_equal 1, received.first[:epoch]
   end
 
+  class TrainableModel
+    attr_reader :parameters, :gradients_seen
+    def initialize
+      @parameters = { weight: 0.0 }
+      @gradients_seen = []
+    end
+    def forward(tokens) = tokens
+    def backward(_gradient) = { weight: 1.0 }
+  end
+
+  class TrainableLoss
+    def forward(_logits, _tokens) = 1.0
+    def backward(_logits, _tokens) = 0.0
+  end
+
+  class RecordingOptimizer
+    attr_reader :steps
+    def initialize
+      @steps = []
+    end
+    def step(parameters, gradients)
+      @steps << gradients
+    end
+  end
+
+  def test_mini_batch_updates_once_per_batch_including_partial_batch
+    model = TrainableModel.new
+    optimizer = RecordingOptimizer.new
+    trainer = NanoLLM::Trainer.new(model: model, loss_function: TrainableLoss.new,
+      optimizer: optimizer, epochs: 1, batch_size: 2, seed: 7)
+    history = trainer.fit([[1, 2], [2, 3], [3, 4]])
+    assert_equal 2, optimizer.steps.length
+    assert_equal({ weight: 1.0 }, optimizer.steps.first)
+    assert_equal({ weight: 1.0 }, optimizer.steps.last)
+    assert_equal 2, history.first[:optimizer_steps]
+    assert_equal 2, history.first[:batch_size]
+  end
+
+  def test_rejects_invalid_batch_size
+    assert_raises(ArgumentError) do
+      NanoLLM::Trainer.new(model: @model, loss_function: @loss, batch_size: 0)
+    end
+  end
+
   def test_rejects_empty_dataset
     assert_raises(ArgumentError) { @trainer.fit([]) }
   end

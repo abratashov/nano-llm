@@ -2,8 +2,10 @@ module NanoLLM
   class Trainer
     attr_reader :history
 
-    def initialize(model:, loss_function:, optimizer: nil, epochs: 1, gradient_clip_norm: nil)
+    def initialize(model:, loss_function:, optimizer: nil, epochs: 1, batch_size: 1, seed: 42, gradient_clip_norm: nil)
       raise ArgumentError, "epochs must be a positive integer" unless epochs.is_a?(Integer) && epochs.positive?
+      raise ArgumentError, "batch_size must be a positive integer" unless batch_size.is_a?(Integer) && batch_size.positive?
+      raise ArgumentError, "seed must be an integer" unless seed.is_a?(Integer)
       if gradient_clip_norm && !(gradient_clip_norm.is_a?(Numeric) && gradient_clip_norm.positive? && gradient_clip_norm.finite?)
         raise ArgumentError, "gradient_clip_norm must be a positive finite number or nil"
       end
@@ -15,28 +17,38 @@ module NanoLLM
         raise ArgumentError, "optimizer must respond to step" unless optimizer.respond_to?(:step)
       end
       @model, @loss_function, @optimizer, @epochs = model, loss_function, optimizer, epochs
+      @batch_size, @seed = batch_size, seed
       @gradient_clip_norm = gradient_clip_norm&.to_f
       @history = []
     end
 
-    # Performs online SGD and records gradient diagnostics once per epoch.
+    # Performs mini-batch optimization and records gradient diagnostics once per epoch.
     # Validation sequences are evaluated without backward passes or parameter updates.
     def fit(token_sequences, validation_sequences: nil, on_epoch: nil, &block)
       on_epoch ||= block
       validate_sequences!(token_sequences)
       validate_sequences!(validation_sequences) if validation_sequences
       @history = []
+      random = Random.new(@seed)
       @epochs.times do |epoch|
         losses = []
         gradient_norms = []
         clipped_gradients = 0
-        token_sequences.each do |tokens|
-          logits = @model.forward(tokens)
-          losses << @loss_function.forward(logits, tokens)
+        shuffled = token_sequences.shuffle(random: random)
+        batches = shuffled.each_slice(@batch_size)
+        batches.each do |batch|
+          batch_gradients = nil
+          batch.each do |tokens|
+            logits = @model.forward(tokens)
+            losses << @loss_function.forward(logits, tokens)
+            next unless @optimizer
+
+            gradients = @model.backward(@loss_function.backward(logits, tokens))
+            batch_gradients = accumulate_gradients(batch_gradients, gradients)
+          end
           next unless @optimizer
 
-          logit_gradient = @loss_function.backward(logits, tokens)
-          gradients = @model.backward(logit_gradient)
+          gradients = scale_gradients(batch_gradients, 1.0 / batch.length)
           norm = gradient_norm(gradients)
           raise FloatDomainError, "gradient norm must be finite" unless norm.finite?
           gradient_norms << norm
@@ -47,12 +59,15 @@ module NanoLLM
           @optimizer.step(@model.parameters, gradients)
         end
 
+
         metrics = {
           epoch: epoch + 1,
           loss: losses.sum / losses.length.to_f,
           gradient_norm: gradient_norms.empty? ? nil : gradient_norms.sum / gradient_norms.length.to_f,
           max_gradient_norm: gradient_norms.max,
           clipped_gradients: clipped_gradients,
+          batch_size: @batch_size,
+          optimizer_steps: gradient_norms.length,
           gradient_clip_norm: @gradient_clip_norm,
           learning_rate: @optimizer&.respond_to?(:learning_rate) ? @optimizer.learning_rate : nil
         }
@@ -64,6 +79,21 @@ module NanoLLM
     end
 
     private
+    def accumulate_gradients(current, incoming)
+      return Marshal.load(Marshal.dump(incoming)) unless current
+      case current
+      when Array
+        current.zip(incoming).map { |left, right| accumulate_gradients(left, right) }
+      when Hash
+        current.each_with_object({}) { |(key, value), result| result[key] = accumulate_gradients(value, incoming.fetch(key)) }
+      when Numeric
+        current + incoming
+      else
+        raise ArgumentError, "gradient tree must contain only arrays, hashes, and numeric leaves"
+      end
+    end
+
+
     def gradient_norm(value)
       sum_squares = 0.0
       visit = lambda do |node|
