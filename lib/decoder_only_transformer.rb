@@ -21,6 +21,21 @@ module NanoLLM
       @output_projection = Linear.new(input_dim: embedding_dim, output_dim: vocab_size, weights: weights, bias: Array.new(vocab_size, 0.0))
     end
 
+    # Counts trainable scalar parameters recursively, excluding non-trainable positional encodings.
+    def parameter_count
+      count_numeric_leaves(parameters)
+    end
+
+    def architecture_summary
+      {
+        type: "decoder_only_transformer",
+        vocab_size: @vocab_size,
+        embedding_dim: @embedding_dim,
+        num_layers: @blocks.length,
+        parameter_count: parameter_count
+      }
+    end
+
     def forward(token_ids)
       validate_token_ids!(token_ids)
       vectors = token_ids.each_with_index.map do |id, position|
@@ -108,6 +123,15 @@ module NanoLLM
     end
 
     private
+    def count_numeric_leaves(value)
+      case value
+      when Array then value.sum { |item| count_numeric_leaves(item) }
+      when Hash then value.values.sum { |item| count_numeric_leaves(item) }
+      when Numeric then 1
+      else 0
+      end
+    end
+
     def validate_parameter_tree!(target, source, path = "parameters")
       case target
       when Array

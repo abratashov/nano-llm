@@ -82,6 +82,8 @@ module NanoLLM
 
       @results = {
         vocabulary_size: @tokenizer.vocabulary.length,
+        architecture: @model.architecture_summary,
+        parameter_count: @model.parameter_count,
         training_examples: train_sequences.length,
         validation_examples: validation_sequences.length,
         test_examples: test_sequences&.length,

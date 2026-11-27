@@ -14,6 +14,9 @@ class ExperimentIntegrationTest < Minitest::Test
 
     assert_operator results[:train_after][:loss], :<, results[:train_before][:loss]
     assert_equal 20, results[:training_examples]
+    assert_operator results[:parameter_count], :>, 0
+    assert_equal results[:parameter_count], results[:architecture][:parameter_count]
+    assert_equal 1, results[:architecture][:num_layers]
     assert_equal 3, results[:validation_examples]
     assert_equal 3, results[:test_examples]
     assert results[:validation_after][:perplexity].finite?
