@@ -99,7 +99,52 @@ module NanoLLM
       }
     end
 
+    # Restore trainable parameters from a compatible parameter tree in place.
+    def load_parameters!(source)
+      target = parameters
+      validate_parameter_tree!(target, source)
+      copy_parameter_tree!(target, source)
+      self
+    end
+
     private
+    def validate_parameter_tree!(target, source, path = "parameters")
+      case target
+      when Array
+        raise ArgumentError, "parameter shape mismatch at #{path}" unless source.is_a?(Array) && target.length == source.length
+        target.each_index { |i| validate_parameter_tree!(target[i], source[i], "#{path}[#{i}]") }
+      when Hash
+        unless source.is_a?(Hash) && target.keys.sort_by(&:to_s) == source.keys.sort_by(&:to_s)
+          raise ArgumentError, "parameter keys mismatch at #{path}"
+        end
+        target.each { |key, value| validate_parameter_tree!(value, source[key], "#{path}[#{key}]") }
+      else
+        unless source.is_a?(Numeric) && source.finite?
+          raise ArgumentError, "invalid parameter value at #{path}"
+        end
+      end
+    end
+
+    def copy_parameter_tree!(target, source)
+      case target
+      when Array
+        target.each_index { |i| copy_parameter_tree!(target[i], source[i]) }
+      when Hash
+        target.each_key { |key| copy_parameter_tree!(target[key], source[key]) }
+      else
+        # Numeric leaves are replaced by their parent containers when arrays/hashes are copied.
+      end
+      if target.is_a?(Array) && target.all? { |v| v.is_a?(Numeric) }
+        target.replace(source.map(&:to_f))
+      elsif target.is_a?(Hash)
+        target.each_key do |key|
+          if target[key].is_a?(Numeric)
+            target[key] = source[key].to_f
+          end
+        end
+      end
+    end
+
     def validate_token_ids!(ids)
       unless ids.is_a?(Array) && !ids.empty? && ids.all? { |id| id.is_a?(Integer) && id >= 0 && id < @vocab_size }
         raise ArgumentError, "token_ids must be a non-empty array of IDs within vocabulary range"
