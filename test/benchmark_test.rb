@@ -12,6 +12,9 @@ class BenchmarkTest < Minitest::Test
     def encode(text)
       text.split.map { |token| token == "<EOS>" ? 3 : (token.hash.abs % 3) + 1 }
     end
+    def tokenize(text)
+      encode(text)
+    end
   end
 
   class FakeModel
@@ -40,6 +43,9 @@ class BenchmarkTest < Minitest::Test
       assert_equal "nano-llm", result[:benchmark]
       assert_equal 1, result[:dataset_examples]
       assert result[:metrics][:perplexity].positive?
+      assert_equal "all_token", result[:metrics][:metric_scope]
+      assert_equal "assistant_only", result[:assistant_only_metrics][:metric_scope]
+      assert_operator result[:assistant_only_metrics][:target_tokens], :>, 0
       assert_equal 2, result[:performance][:generated_tokens]
       assert_equal 10, result[:parameter_count]
       assert result.key?(:memory_rss_kb)

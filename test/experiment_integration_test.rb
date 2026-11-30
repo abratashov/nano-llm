@@ -21,7 +21,15 @@ class ExperimentIntegrationTest < Minitest::Test
     assert_equal 3, results[:test_examples]
     assert results[:validation_after][:perplexity].finite?
     assert results[:test_after][:loss].finite?
+    assert_equal "assistant_only", results[:validation_assistant_only_after][:metric_scope]
+    assert_operator results[:validation_assistant_only_after][:target_tokens], :>, 0
+    assert_operator results[:test_assistant_only_after][:target_tokens], :>, 0
+    assert_equal "assistant_only", results[:train_assistant_only_before][:metric_scope]
     assert_kind_of String, results[:generated_text]
+    baseline = results[:generation_baseline]
+    assert_equal 42, baseline[:seed]
+    assert_equal %w[greeting plato multi_turn uncertain out_of_scope], baseline[:prompts].map { |sample| sample[:category] }
+    assert baseline[:prompts].all? { |sample| sample.key?(:response) && sample.key?(:empty) }
     assert_equal 20, results[:epochs]
     assert_operator results[:performance][:data_preparation_seconds], :>=, 0
     assert_operator results[:performance][:training][:model_forward_seconds], :>=, 0

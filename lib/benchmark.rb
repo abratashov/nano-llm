@@ -20,10 +20,12 @@ module NanoLLM
       dataset = Dataset.load(dataset_path)
       encoder = ConversationEncoder.new(tokenizer: @runtime.tokenizer)
       sequences = encoder.encode_dataset(dataset)
+      masked_sequences = encoder.encode_dataset_with_target_masks(dataset)
       loss = LanguageModelLoss.new(ignore_index: @runtime.tokenizer.token_to_id["<PAD>"])
       evaluation = Evaluation.new(model: @runtime.model, loss_function: loss)
       eval_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       metrics = evaluation.evaluate(sequences)
+      assistant_only_metrics = evaluation.evaluate(masked_sequences)
       evaluation_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - eval_started
 
       generator = TextGenerator.new(model: @runtime.model, seed: @seed, context_length: @runtime.config.fetch(:architecture).fetch(:context_length))
@@ -45,6 +47,7 @@ module NanoLLM
         dataset: File.basename(dataset_path),
         dataset_examples: dataset.records.length,
         metrics: metrics,
+        assistant_only_metrics: assistant_only_metrics,
         performance: {
           evaluation_seconds: evaluation_seconds,
           generation_seconds: generation_seconds,

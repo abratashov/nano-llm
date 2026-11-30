@@ -22,6 +22,17 @@ module NanoLLM
     attr_reader :tokenizer, :model, :training_history, :results
 
     DEFAULT_CONFIG_PATH = File.expand_path("../artefacts/nano-llm-m1-text-en/config.yml", __dir__).freeze
+    HELD_OUT_GENERATION_PROMPTS = [
+      { category: "greeting", conversation: [{ role: "user", content: "Hello!" }] },
+      { category: "plato", conversation: [{ role: "user", content: "What did Plato mean by the cave?" }] },
+      { category: "multi_turn", conversation: [
+        { role: "user", content: "What is a function?" },
+        { role: "assistant", content: "A function performs a task." },
+        { role: "user", content: "How is it reused?" }
+      ] },
+      { category: "uncertain", conversation: [{ role: "user", content: "I am unsure what you mean." }] },
+      { category: "out_of_scope", conversation: [{ role: "user", content: "Can you predict tomorrow's stock price?" }] }
+    ].freeze
 
     def initialize(config: nil, **overrides)
       @config = config ? ModelFactory.symbolize_keys(config) : YAML.load_file(DEFAULT_CONFIG_PATH, permitted_classes: [], aliases: false)
@@ -61,6 +72,8 @@ module NanoLLM
       evaluator = Evaluation.new(model: @model, loss_function: loss)
       before = evaluator.evaluate(plain_train_sequences)
       validation_before = evaluator.evaluate(plain_validation_sequences)
+      train_assistant_only_before = instruction_finetuning ? evaluator.evaluate(train_sequences) : nil
+      validation_assistant_only_before = instruction_finetuning ? evaluator.evaluate(validation_sequences) : nil
 
       training = @config[:training]
       optimizer = build_optimizer(training)
@@ -80,11 +93,37 @@ module NanoLLM
       after = evaluator.evaluate(plain_train_sequences)
       validation_after = evaluator.evaluate(plain_validation_sequences)
       test_after = plain_test_sequences && evaluator.evaluate(plain_test_sequences)
+      train_assistant_only_after = instruction_finetuning ? evaluator.evaluate(train_sequences) : nil
+      validation_assistant_only_after = instruction_finetuning ? evaluator.evaluate(validation_sequences) : nil
+      test_assistant_only_after = instruction_finetuning && test_sequences ? evaluator.evaluate(test_sequences) : nil
       generator = TextGenerator.new(model: @model, seed: @config[:training][:seed], context_length: @config[:architecture][:context_length])
       first_user_message = validation_data.conversations.first.find { |message| message[:role] == "user" }
       sample_prompt = @tokenizer.encode("<BOS> <USER> #{first_user_message[:content]} <SEP> <ASSISTANT>")
       generated = generator.generate(prompt: sample_prompt, max_new_tokens: 12, strategy: :greedy,
                                      eos_token_id: @tokenizer.token_to_id["<EOS>"])
+      generation_baseline = HELD_OUT_GENERATION_PROMPTS.map do |item|
+        conversation = item[:conversation]
+        prompt_text = ["<BOS>"]
+        conversation.each do |message|
+          prompt_text << (message[:role] == "user" ? "<USER>" : "<ASSISTANT>")
+          prompt_text << message[:content] << "<SEP>"
+        end
+        prompt_text << "<ASSISTANT>"
+        prompt = @tokenizer.encode(prompt_text.join(" "))
+        generated_ids = generator.generate(prompt: prompt, max_new_tokens: 12, strategy: :greedy,
+                                           eos_token_id: @tokenizer.token_to_id["<EOS>"])
+        stop_ids = %w[<EOS> <SEP> <USER> <ASSISTANT> <BOS>].filter_map { |token| @tokenizer.token_to_id[token] }
+        response_ids = generated_ids.drop(prompt.length).take_while { |id| !stop_ids.include?(id) }
+        response = @tokenizer.decode(response_ids, skip_special_tokens: true).strip
+        {
+          category: item[:category],
+          prompt: conversation.reverse.find { |message| message[:role] == "user" }[:content],
+          conversation: conversation,
+          response: response,
+          empty: response.empty?,
+          generated_token_ids: response_ids
+        }
+      end
 
       @results = {
         training_objective: instruction_finetuning ? "instruction_finetuning" : "language_modeling",
@@ -99,8 +138,19 @@ module NanoLLM
         validation_before: validation_before,
         validation_after: validation_after,
         test_after: test_after,
+        train_assistant_only_before: train_assistant_only_before,
+        train_assistant_only_after: train_assistant_only_after,
+        validation_assistant_only_before: validation_assistant_only_before,
+        validation_assistant_only_after: validation_assistant_only_after,
+        test_assistant_only_after: test_assistant_only_after,
         generated_token_ids: generated,
         generated_text: @tokenizer.decode(generated, skip_special_tokens: true),
+        generation_baseline: {
+          seed: @config[:training][:seed],
+          max_new_tokens: 12,
+          strategy: "greedy",
+          prompts: generation_baseline
+        },
         epochs: @training_history.length,
         performance: {
           data_preparation_seconds: data_preparation_seconds,

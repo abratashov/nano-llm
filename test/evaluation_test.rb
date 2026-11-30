@@ -51,4 +51,34 @@ class EvaluationTest < Minitest::Test
     evaluation = NanoLLM::Evaluation.new(model: FixedModel.new, loss_function: FixedLoss.new)
     assert_raises(ArgumentError) { evaluation.evaluate([]) }
   end
+
+  class MaskedCountedLoss
+    def forward(_logits, _tokens, target_mask: nil)
+      2.0
+    end
+    def loss_sum_and_count(logits, tokens, target_mask:)
+      sum = 0.0
+      count = 0
+      (0...tokens.length - 1).each do |position|
+        next unless target_mask[position + 1]
+        sum += 2.0
+        count += 1
+      end
+      { loss_sum: sum, target_count: count }
+    end
+  end
+
+  def test_masks_user_targets_in_loss_accuracy_and_count
+    model = Object.new
+    def model.forward(_tokens)
+      [[0.0, 2.0, 0.0], [0.0, 2.0, 0.0], [0.0, 2.0, 0.0]]
+    end
+    result = NanoLLM::Evaluation.new(model: model, loss_function: MaskedCountedLoss.new)
+      .evaluate([{ tokens: [0, 1, 2], target_mask: [false, false, true] }])
+
+    assert_in_delta 2.0, result[:loss], 1e-12
+    assert_equal 1, result[:target_tokens]
+    assert_equal 0.0, result[:token_accuracy]
+    assert_equal "assistant_only", result[:metric_scope]
+  end
 end
