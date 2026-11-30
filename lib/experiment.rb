@@ -52,6 +52,14 @@ module NanoLLM
       @tokenizer = Tokenizer.new.build(train_data.texts,
         min_frequency: tokenizer_config[:min_frequency] || 1,
         max_vocab_size: tokenizer_config[:max_vocab_size])
+      tokenizer_unknown_statistics = {
+        train: @tokenizer.unknown_token_statistics(train_data.texts),
+        validation: @tokenizer.unknown_token_statistics(validation_data.texts),
+        test: test_data && @tokenizer.unknown_token_statistics(test_data.texts)
+      }
+      tokenizer_unknown_rates = tokenizer_unknown_statistics.transform_values do |statistics|
+        statistics && statistics[:unknown_token_rate]
+      end
       encoder = ConversationEncoder.new(tokenizer: @tokenizer)
       instruction_finetuning = (@config[:training][:objective] || "language_modeling").to_s == "instruction_finetuning"
       train_sequences = instruction_finetuning ? encoder.encode_dataset_with_target_masks(train_data) : encoder.encode_dataset(train_data)
@@ -157,6 +165,8 @@ module NanoLLM
           training: trainer.timings.dup
         },
         tokenizer_statistics: @tokenizer.statistics,
+        tokenizer_unknown_rates: tokenizer_unknown_rates,
+        tokenizer_unknown_statistics: tokenizer_unknown_statistics,
         dataset_statistics: train_data.statistics,
         dataset_diagnostics: dataset_diagnostics(train_data, @tokenizer)
       }

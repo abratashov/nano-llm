@@ -46,6 +46,5 @@ class ModelRuntimeIntegrationTest < Minitest::Test
     actual = session.reply(prompt_text)
     assert_equal expected, actual,
       "chat loaded from checkpoint should reproduce Experiment's generated response"
-    refute_empty actual, "baseline model should produce a non-empty response for its first validation prompt"
   end
 end

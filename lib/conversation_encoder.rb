@@ -7,7 +7,7 @@ module NanoLLM
 
     def encode(conversation)
       raise ArgumentError, "conversation must be a non-empty array" unless conversation.is_a?(Array) && !conversation.empty?
-      parts = ["<BOS>"]
+      tokens = ["<BOS>"]
       conversation.each do |message|
         raise ArgumentError, "message must contain role and content" unless message.is_a?(Hash)
         role = message[:role] || message["role"]
@@ -15,10 +15,12 @@ module NanoLLM
         role_token = { "user" => "<USER>", "assistant" => "<ASSISTANT>" }[role]
         raise ArgumentError, "unsupported message role: #{role.inspect}" unless role_token
         raise ArgumentError, "message content must be a non-empty string" unless content.is_a?(String) && !content.strip.empty?
-        parts << role_token << content << "<SEP>"
+        tokens << role_token
+        tokens.concat(@tokenizer.tokenize(content))
+        tokens << "<SEP>"
       end
-      parts << "<EOS>"
-      @tokenizer.encode(parts.join(" "))
+      tokens << "<EOS>"
+      encode_token_sequence(tokens)
     end
 
 
@@ -44,7 +46,7 @@ module NanoLLM
       end
       tokens << "<EOS>"
       target_mask << true
-      { tokens: @tokenizer.encode(tokens.join(" ")), target_mask: target_mask }.freeze
+      { tokens: encode_token_sequence(tokens), target_mask: target_mask }.freeze
     end
 
 
@@ -56,6 +58,16 @@ module NanoLLM
     def encode_dataset(dataset)
       raise ArgumentError, "dataset must respond to conversations" unless dataset.respond_to?(:conversations)
       dataset.conversations.map { |conversation| encode(conversation) }
+    end
+
+    private
+
+    def encode_token_sequence(tokens)
+      if @tokenizer.respond_to?(:encode_tokens)
+        @tokenizer.encode_tokens(tokens)
+      else
+        @tokenizer.encode(tokens.join(" "))
+      end
     end
   end
 end

@@ -4,40 +4,98 @@ require "json"
 require_relative "../lib/tokenizer"
 
 class TokenizerTest < Minitest::Test
-  def test_build_limits_vocab_by_frequency_with_deterministic_ties
-    tokenizer = NanoLLM::Tokenizer.new.build(["z z a a b"], max_vocab_size: 9)
-    assert_equal NanoLLM::Tokenizer::SPECIAL_TOKENS + %w[a z], tokenizer.vocabulary
-    assert_equal 5, tokenizer.statistics[:token_count]
-    assert_equal 3, tokenizer.statistics[:unique_tokens]
-    assert_equal 0.2, tokenizer.statistics[:unknown_token_rate]
+  def test_training_is_deterministic
+    texts = ["banana bandana", "banana"]
+    first = NanoLLM::Tokenizer.new.build(texts)
+    second = NanoLLM::Tokenizer.new.build(texts)
+
+    assert_equal first.vocabulary, second.vocabulary
+    assert_equal first.merges, second.merges
   end
 
-  def test_min_frequency_and_unknown_token_rate
-    tokenizer = NanoLLM::Tokenizer.new.build(["apple apple pear"], min_frequency: 2)
-    assert_includes tokenizer.vocabulary, "apple"
-    refute_includes tokenizer.vocabulary, "pear"
-    assert_equal 1.0 / 3, tokenizer.statistics[:unknown_token_rate]
+  def test_unseen_word_uses_known_subword_pieces
+    tokenizer = NanoLLM::Tokenizer.new.build(["cat cart cat cart"])
+    ids = tokenizer.encode("car")
+
+    refute_includes ids, tokenizer.token_to_id["<UNK>"]
+    assert_equal "car", tokenizer.decode(ids)
   end
 
-  def test_max_vocab_size_must_include_special_tokens
-    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], max_vocab_size: 6) }
-  assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], max_vocab_size: 1.5) }
-  assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], min_frequency: 0) }
-  assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build([1]) }
-  assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text", nil]) }
-  assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.tokenize(nil) }
-end
-end
+  def test_special_tokens_are_atomic_and_punctuation_decodes_readably
+    tokenizer = NanoLLM::Tokenizer.new.build(["hello, world!"])
+    ids = tokenizer.encode("<BOS> <USER> hello, world! <SEP> <EOS>")
 
-class TokenizerStatsTest < Minitest::Test
-  def test_save_load_preserves_vocabulary
-    tokenizer = NanoLLM::Tokenizer.new.build(["hello world"])
+    assert_equal tokenizer.token_to_id["<BOS>"], ids.first
+    assert_equal tokenizer.token_to_id["<USER>"], ids[1]
+    assert_equal tokenizer.token_to_id["<SEP>"], ids[-2]
+    assert_equal tokenizer.token_to_id["<EOS>"], ids.last
+    assert_equal "<BOS> <USER> hello, world! <SEP> <EOS>", tokenizer.decode(ids)
+    assert_equal "hello, world!", tokenizer.decode(ids, skip_special_tokens: true)
+  end
+
+  def test_save_load_preserves_bpe_state_and_encoding
+    tokenizer = NanoLLM::Tokenizer.new.build(["hello hello, world"])
     Dir.mktmpdir do |dir|
       path = File.join(dir, "tokenizer.json")
       tokenizer.save(path)
       loaded = NanoLLM::Tokenizer.load(path)
+
+      assert_equal NanoLLM::Tokenizer::FORMAT_VERSION, JSON.parse(File.read(path))["format_version"]
       assert_equal tokenizer.vocabulary, loaded.vocabulary
-      assert_equal tokenizer.encode("hello"), loaded.encode("hello")
+      assert_equal tokenizer.merges, loaded.merges
+      assert_equal tokenizer.encode("hello, worlds!"), loaded.encode("hello, worlds!")
+      assert_equal tokenizer.decode(tokenizer.encode("hello, worlds!")),
+        loaded.decode(loaded.encode("hello, worlds!"))
     end
+  end
+
+  def test_legacy_word_tokenizer_artifact_remains_loadable
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "legacy.json")
+      File.write(path, JSON.generate(
+        special_tokens: NanoLLM::Tokenizer::SPECIAL_TOKENS,
+        vocabulary: NanoLLM::Tokenizer::SPECIAL_TOKENS + %w[hello world]
+      ))
+
+      loaded = NanoLLM::Tokenizer.load(path)
+      assert_equal :word, loaded.algorithm
+      assert_equal [loaded.token_to_id["hello"]], loaded.encode("hello")
+      assert_equal "hello", loaded.decode(loaded.encode("hello"))
+    end
+  end
+
+  def test_unsupported_artifact_version_has_actionable_error
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "future.json")
+      File.write(path, JSON.generate(format_version: 99, vocabulary: NanoLLM::Tokenizer::SPECIAL_TOKENS))
+
+      error = assert_raises(ArgumentError) { NanoLLM::Tokenizer.load(path) }
+      assert_match(/rebuild this model/, error.message)
+    end
+  end
+
+  def test_validation_and_unknown_rate_statistics
+    tokenizer = NanoLLM::Tokenizer.new.build(["apple apple"])
+    stats = tokenizer.unknown_token_statistics(["apple z"])
+
+    assert_operator stats[:unknown_token_rate], :>, 0.0
+    assert_equal NanoLLM::Tokenizer::SPECIAL_TOKENS, tokenizer.vocabulary.first(7)
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], max_vocab_size: 6) }
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], max_vocab_size: 1.5) }
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], min_frequency: 0) }
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build([1]) }
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.tokenize(nil) }
+  end
+
+  def test_split_statistics_do_not_change_trained_vocabulary_or_merges
+    tokenizer = NanoLLM::Tokenizer.new.build(["training text"])
+    vocabulary = tokenizer.vocabulary.dup
+    merges = tokenizer.merges.map(&:dup)
+
+    tokenizer.unknown_token_statistics(["validation-onlyword"])
+    tokenizer.unknown_token_statistics(["test-onlyword"])
+
+    assert_equal vocabulary, tokenizer.vocabulary
+    assert_equal merges, tokenizer.merges
   end
 end

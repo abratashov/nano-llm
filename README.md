@@ -85,7 +85,7 @@ Training history records learning rate, optimizer steps, gradient norms, and cli
 2. Vector and matrix operations.
 3. Mathematical functions and numerical checks.
 4. Model configuration.
-5. Tokenizer.
+5. Versioned BPE tokenizer.
 6. Dataset preparation.
 7. Token embeddings.
 8. Positional encoding.

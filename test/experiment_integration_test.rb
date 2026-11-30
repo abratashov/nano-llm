@@ -19,6 +19,12 @@ class ExperimentIntegrationTest < Minitest::Test
     assert_equal 1, results[:architecture][:num_layers]
     assert_equal 3, results[:validation_examples]
     assert_equal 3, results[:test_examples]
+    assert_equal %i[train validation test], results[:tokenizer_unknown_rates].keys
+    results[:tokenizer_unknown_rates].each_value do |rate|
+      assert rate.finite?
+      assert_operator rate, :>=, 0.0
+      assert_operator rate, :<=, 1.0
+    end
     assert results[:validation_after][:perplexity].finite?
     assert results[:test_after][:loss].finite?
     assert_equal "assistant_only", results[:validation_assistant_only_after][:metric_scope]

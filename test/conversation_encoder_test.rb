@@ -39,7 +39,9 @@ class ConversationEncoderInstructionMaskTest < Minitest::Test
     assistant_id = @tokenizer.token_to_id["<ASSISTANT>"]
     assert_equal false, mask[ids.index(user_id)]
     assert_equal false, mask[ids.index(assistant_id)]
-    assert_equal true, mask[ids.index(@tokenizer.token_to_id["answer"])]
+    answer_ids = @tokenizer.encode("answer")
+    response_start = ids.index(assistant_id) + 1
+    assert_equal Array.new(answer_ids.length, true), mask.slice(response_start, answer_ids.length)
     assert_equal true, mask.last # EOS target
   end
 end

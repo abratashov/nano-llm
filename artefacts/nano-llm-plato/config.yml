@@ -6,7 +6,7 @@ architecture:
   num_layers: 1
   num_heads: 2
   feed_forward_dim: 32
-  context_length: 64
+  context_length: 96
 
 tokenizer:
   min_frequency: 1
