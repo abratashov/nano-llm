@@ -2,10 +2,10 @@ model:
   type: decoder_only_transformer
 
 architecture:
-  embedding_dim: 8
+  embedding_dim: 16
   num_layers: 1
   num_heads: 2
-  feed_forward_dim: 16
+  feed_forward_dim: 32
   context_length: 64
 
 tokenizer:
@@ -15,7 +15,7 @@ tokenizer:
 training:
   batch_size: 16
   objective: instruction_finetuning
-  epochs: 30
+  epochs: 45
   learning_rate: 0.01
   seed: 43
   optimizer:
