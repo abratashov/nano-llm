@@ -16,6 +16,7 @@ module NanoLLM
       @embedding_dim = embedding_dim
       @num_heads = num_heads
       @head_dim = embedding_dim / num_heads
+      @head_scale = Math.sqrt(@head_dim)
       random = Random.new(seed)
       limit = 1.0 / Math.sqrt(embedding_dim)
       @weights = {
@@ -39,7 +40,7 @@ module NanoLLM
         contexts = []
 
         outputs = inputs.each_index.map do |i|
-          scores = (0..i).map { |j| dot(queries[i], keys[j]) / Math.sqrt(@head_dim) }
+          scores = (0..i).map { |j| dot(queries[i], keys[j]) / @head_scale }
           probs = softmax(scores)
           context = Array.new(@head_dim, 0.0)
           probs.each_with_index do |probability, j|
@@ -102,8 +103,8 @@ module NanoLLM
             score_gradient = probability * (probability_gradient[j] - weighted_sum)
             head_dim.times do |d|
               value_gradient[j][d] += probability * upstream[d]
-              query_gradient[i][d] += score_gradient * cache[:keys][j][d] / Math.sqrt(head_dim)
-              key_gradient[j][d] += score_gradient * cache[:queries][i][d] / Math.sqrt(head_dim)
+              query_gradient[i][d] += score_gradient * cache[:keys][j][d] / @head_scale
+              key_gradient[j][d] += score_gradient * cache[:queries][i][d] / @head_scale
             end
           end
         end

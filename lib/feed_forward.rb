@@ -87,13 +87,17 @@ module NanoLLM
     def forward_vector(input)
       hidden = hidden_pre_activation(input).map { |value| value.positive? ? value : 0.0 }
       Array.new(output_dim) do |j|
-        bias_output[j] + hidden_dim.times.sum { |i| hidden[i] * weights_output[i][j] }
+        sum = 0
+        hidden_dim.times { |i| sum += hidden[i] * weights_output[i][j] }
+        bias_output[j] + sum
       end
     end
 
     def hidden_pre_activation(input)
       Array.new(hidden_dim) do |j|
-        bias_hidden[j] + input_dim.times.sum { |i| input[i] * weights_input[i][j] }
+        sum = 0
+        input_dim.times { |i| sum += input[i] * weights_input[i][j] }
+        bias_hidden[j] + sum
       end
     end
 

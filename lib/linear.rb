@@ -56,7 +56,9 @@ module NanoLLM
 
     def project(vector)
       Array.new(@output_dim) do |j|
-        @input_dim.times.sum { |i| vector[i] * @weights[i][j] } + @bias[j]
+        sum = 0
+        @input_dim.times { |i| sum += vector[i] * @weights[i][j] }
+        sum + @bias[j]
       end
     end
 
