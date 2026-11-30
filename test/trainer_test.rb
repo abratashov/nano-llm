@@ -89,6 +89,17 @@ class TrainerTest < Minitest::Test
     assert_equal 2, history.first[:batch_size]
   end
 
+  def test_records_finite_non_negative_training_stage_timings
+    trainer = NanoLLM::Trainer.new(model: TrainableModel.new, loss_function: TrainableLoss.new,
+      optimizer: RecordingOptimizer.new, epochs: 1, batch_size: 2)
+
+    trainer.fit([[1, 2], [2, 3]])
+
+    assert_equal %i[model_forward_seconds backward_pass_seconds optimizer_step_seconds
+                    gradient_accumulation_seconds training_seconds].sort, trainer.timings.keys.sort
+    assert trainer.timings.values.all? { |seconds| seconds.is_a?(Float) && seconds.finite? && seconds >= 0 }
+  end
+
   def test_rejects_invalid_batch_size
     assert_raises(ArgumentError) do
       NanoLLM::Trainer.new(model: @model, loss_function: @loss, batch_size: 0)

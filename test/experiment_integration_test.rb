@@ -23,5 +23,9 @@ class ExperimentIntegrationTest < Minitest::Test
     assert results[:test_after][:loss].finite?
     assert_kind_of String, results[:generated_text]
     assert_equal 20, results[:epochs]
+    assert_operator results[:performance][:data_preparation_seconds], :>=, 0
+    assert_operator results[:performance][:training][:model_forward_seconds], :>=, 0
+    assert_operator results[:performance][:training][:backward_pass_seconds], :>=, 0
+    assert_operator results[:performance][:training][:optimizer_step_seconds], :>=, 0
   end
 end

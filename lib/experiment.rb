@@ -31,6 +31,7 @@ module NanoLLM
     end
 
     def run(train_path:, validation_path:, test_path: nil)
+      data_preparation_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       train_data = Dataset.load(train_path)
       validation_data = Dataset.load(validation_path)
       test_data = test_path && Dataset.load(test_path)
@@ -53,6 +54,7 @@ module NanoLLM
       if longest > @config[:architecture][:context_length]
         raise ArgumentError, "context_length #{@config[:architecture][:context_length]} is shorter than the longest encoded sequence (#{longest})"
       end
+      data_preparation_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - data_preparation_started
 
       @model = build_model
       loss = LanguageModelLoss.new(ignore_index: @tokenizer.token_to_id["<PAD>"])
@@ -100,6 +102,10 @@ module NanoLLM
         generated_token_ids: generated,
         generated_text: @tokenizer.decode(generated, skip_special_tokens: true),
         epochs: @training_history.length,
+        performance: {
+          data_preparation_seconds: data_preparation_seconds,
+          training: trainer.timings.dup
+        },
         tokenizer_statistics: @tokenizer.statistics,
         dataset_statistics: train_data.statistics,
         dataset_diagnostics: dataset_diagnostics(train_data, @tokenizer)

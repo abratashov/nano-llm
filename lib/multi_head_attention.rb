@@ -77,14 +77,16 @@ module NanoLLM
         output: zero_matrix(dim, dim)
       }
       concatenated_gradient = Array.new(inputs.length) { Array.new(dim, 0.0) }
+      output_weight_columns = @weights[:output]
       output_gradient.each_with_index do |upstream, i|
         add_outer_product!(weight_gradients[:output], @cache[:concatenated][i], upstream)
-        concatenated_gradient[i] = multiply_vector(upstream, @weights[:output].transpose)
+        concatenated_gradient[i] = multiply_vector_with_columns(upstream, output_weight_columns)
       end
 
       input_gradient = Array.new(inputs.length) { Array.new(dim, 0.0) }
       @num_heads.times do |h|
         cache = @cache[:heads][h]
+        head_weight_columns = @weights[:heads][h]
         query_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
         key_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
         value_gradient = Array.new(inputs.length) { Array.new(head_dim, 0.0) }
@@ -110,7 +112,7 @@ module NanoLLM
           projected_gradient = { q: query_gradient, k: key_gradient, v: value_gradient }[name]
           inputs.each_with_index do |row, i|
             add_outer_product!(weight_gradients[:heads][h][name], row, projected_gradient[i])
-            contribution = multiply_vector(projected_gradient[i], @weights[:heads][h][name].transpose)
+            contribution = multiply_vector_with_columns(projected_gradient[i], head_weight_columns[name])
             dim.times { |d| input_gradient[i][d] += contribution[d] }
           end
         end
@@ -147,11 +149,12 @@ module NanoLLM
     end
 
     def project(inputs, weights)
-      inputs.map { |row| multiply_vector(row, weights) }
+      transposed_weights = weights.transpose
+      inputs.map { |row| multiply_vector_with_columns(row, transposed_weights) }
     end
 
-    def multiply_vector(vector, matrix)
-      matrix.transpose.map { |column| dot(vector, column) }
+    def multiply_vector_with_columns(vector, columns)
+      columns.map { |column| dot(vector, column) }
     end
 
     def dot(a, b) = a.each_index.sum { |i| a[i] * b[i] }

@@ -1,6 +1,6 @@
 module NanoLLM
   class Trainer
-    attr_reader :history
+    attr_reader :history, :timings
 
     def initialize(model:, loss_function:, optimizer: nil, epochs: 1, batch_size: 1, seed: 42, gradient_clip_norm: nil, scheduler: nil)
       raise ArgumentError, "epochs must be a positive integer" unless epochs.is_a?(Integer) && epochs.positive?
@@ -21,6 +21,7 @@ module NanoLLM
       @gradient_clip_norm = gradient_clip_norm&.to_f
       @scheduler = scheduler
       @history = []
+      @timings = {}
     end
 
     # Performs mini-batch optimization and records gradient diagnostics once per epoch.
@@ -30,6 +31,13 @@ module NanoLLM
       validate_sequences!(token_sequences)
       validate_sequences!(validation_sequences) if validation_sequences
       @history = []
+      @timings = {
+        model_forward_seconds: 0.0,
+        backward_pass_seconds: 0.0,
+        optimizer_step_seconds: 0.0,
+        gradient_accumulation_seconds: 0.0
+      }
+      training_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       random = Random.new(@seed)
       @epochs.times do |epoch|
         @optimizer.learning_rate = @scheduler.rate_for(epoch + 1) if @scheduler && @optimizer.respond_to?(:learning_rate=)
@@ -42,15 +50,22 @@ module NanoLLM
           batch_gradients = nil
           batch.each do |sample|
             tokens, target_mask = unpack_sample(sample)
+            stage_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
             logits = @model.forward(tokens)
             losses << forward_loss(logits, tokens, target_mask)
+            @timings[:model_forward_seconds] += elapsed_since(stage_started)
             next unless @optimizer
 
+            stage_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
             gradients = @model.backward(backward_loss(logits, tokens, target_mask))
+            @timings[:backward_pass_seconds] += elapsed_since(stage_started)
+            stage_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
             batch_gradients = accumulate_gradients(batch_gradients, gradients)
+            @timings[:gradient_accumulation_seconds] += elapsed_since(stage_started)
           end
           next unless @optimizer
 
+          stage_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           gradients = scale_gradients(batch_gradients, 1.0 / batch.length)
           norm = gradient_norm(gradients)
           raise FloatDomainError, "gradient norm must be finite" unless norm.finite?
@@ -59,7 +74,10 @@ module NanoLLM
             gradients = scale_gradients(gradients, @gradient_clip_norm / norm)
             clipped_gradients += 1
           end
+          @timings[:gradient_accumulation_seconds] += elapsed_since(stage_started)
+          stage_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           @optimizer.step(@model.parameters, gradients)
+          @timings[:optimizer_step_seconds] += elapsed_since(stage_started)
         end
 
 
@@ -79,10 +97,16 @@ module NanoLLM
         @history << metrics
         on_epoch.call(metrics) if on_epoch
       end
+      @timings[:training_seconds] = elapsed_since(training_started)
       @history
     end
 
     private
+
+    def elapsed_since(started_at)
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+    end
+
     def accumulate_gradients(current, incoming)
       return Marshal.load(Marshal.dump(incoming)) unless current
       case current
