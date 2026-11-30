@@ -12,6 +12,11 @@ tokenizer:
   min_frequency: 1
   max_vocab_size: 512
 
+chat:
+  retrieval:
+    minimum_similarity: 0.8
+  fallback_response: I do not have a close match in my examples yet. Could you name a specific Plato dialogue or idea?
+
 training:
   batch_size: 16
   objective: instruction_finetuning

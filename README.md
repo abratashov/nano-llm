@@ -9,23 +9,6 @@ A minimal LLM framework implemented from scratch in pure Ruby. The project explo
 - Develop incrementally in small, testable PRs.
 - Keep shared framework code separate from model-specific configuration, data, and generated artifacts.
 
-
-## Structure
-
-```text
-nano-llm/
-├── lib/                    # Reusable framework code
-├── bin/                    # CLI entry points (planned)
-├── test/                   # Tests
-└── artefacts/
-    └── nano-llm-m1-text-en/
-        ├── config.rb
-        ├── data/            # Source datasets
-        ├── build/           # Generated build products
-        ├── weights/         # Final model parameters
-        └── checkpoints/     # Intermediate training states
-```
-
 ## Planned commands
 
 These commands are planned; they are not implemented yet.
@@ -33,18 +16,22 @@ These commands are planned; they are not implemented yet.
 ```bash
 # Source models live under `artefacts/<model-name>/`, generated artifacts are kept out of Git under the same folder
 # Build model:
-bin/build nano-llm-m1-text-en
+bin/build nano-llm-plato
 
 # Run an existing model without training:
-bin/run nano-llm-m1-text-en
-bin/chat nano-llm-m1-text-en # alias
+bin/run nano-llm-plato
+bin/chat nano-llm-plato # alias
 # Chat commands: `/reset`, `/exit`, `/quit`, or Ctrl+D.
+
+# Retrieve a stored answer for a confident match.
+# Multi-word queries are matched using the Dice similarity coefficient.
+bin/chat --no-llm nano-llm-plato
 
 # Experiment smoke test: `bin/run_experiment`
 bin/run_experiment
 
 # Benchmark a built model against a dataset without retraining:
-bin/benchmark nano-llm-m1-text-en artefacts/nano-llm-m1-text-en/data/test.yml
+bin/benchmark nano-llm-plato artefacts/nano-llm-plato/data/test.yml
 ```
 
 ## Development

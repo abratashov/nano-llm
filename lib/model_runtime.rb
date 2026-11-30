@@ -1,9 +1,12 @@
 require "json"
+require "yaml"
 require_relative "checkpoint"
 require_relative "tokenizer"
 require_relative "model_factory"
 require_relative "text_generator"
 require_relative "chat_session"
+require_relative "dataset"
+require_relative "answer_retriever"
 module NanoLLM
  class ModelRuntime
   MODEL_NAME_PATTERN = /\A[a-zA-Z0-9][a-zA-Z0-9._-]*\z/.freeze
@@ -19,8 +22,24 @@ module NanoLLM
    end
    @config=JSON.parse(File.read(config_path), symbolize_names: true); @tokenizer=Tokenizer.load(tokenizer_path); @model=ModelFactory.build(tokenizer:@tokenizer,config:@config); Checkpoint.load(checkpoint_path,model:@model)
   end
-  def chat(input:$stdin,output:$stdout)
-   generator=TextGenerator.new(model:@model,context_length:@config.fetch(:architecture).fetch(:context_length),seed:@config.fetch(:training).fetch(:seed)); chat_config=@config.fetch(:chat,{}); session=ChatSession.new(tokenizer:@tokenizer,generator:generator,context_length:@config.fetch(:architecture).fetch(:context_length),system_prompt:chat_config[:system_prompt])
+  def chat(input:$stdin,output:$stdout,retrieval:nil)
+    unless retrieval.nil? || retrieval == true || retrieval == false
+     raise ArgumentError,"retrieval must be true, false, or nil"
+    end
+    generator=TextGenerator.new(model:@model,context_length:@config.fetch(:architecture).fetch(:context_length),seed:@config.fetch(:training).fetch(:seed))
+    chat_config=load_chat_config
+    retrieval_config=chat_config.fetch(:retrieval,{})
+     retrieval_enabled = retrieval.nil? ? retrieval_config.fetch(:enabled,false) : retrieval
+     retriever = if retrieval_enabled
+     train_path=File.join(@model_dir,"data","train.yml")
+     raise ArgumentError,"chat retrieval is enabled but the training dataset is missing: #{train_path}" unless File.file?(train_path)
+     AnswerRetriever.new(dataset:Dataset.load(train_path),
+       minimum_similarity:retrieval_config.fetch(:minimum_similarity,0.8))
+    end
+    session=ChatSession.new(tokenizer:@tokenizer,generator:generator,
+     context_length:@config.fetch(:architecture).fetch(:context_length),
+     system_prompt:chat_config[:system_prompt],retriever:retriever,
+     fallback_response:chat_config[:fallback_response])
    output.puts "Chat ready for model '#{@model_name}'. Commands: /help, /history, /reset, /exit"
    loop do
     output.print "You> "; line=input.gets; break unless line; message=line.strip; break if %w[/exit /quit exit quit].include?(message.downcase)
@@ -32,6 +51,19 @@ module NanoLLM
     next if message.empty?; output.puts "Assistant> #{session.reply(message)}"
    end
    output.puts "Bye."
+  end
+
+  private
+
+  def load_chat_config
+   config_path=File.join(@model_dir,"config.yml")
+   return @config.fetch(:chat,{}) unless File.file?(config_path)
+
+   source_config=YAML.safe_load_file(config_path,permitted_classes:[],permitted_symbols:[],aliases:false)
+   raise ArgumentError,"model source config must be a Hash" unless source_config.is_a?(Hash)
+   source_chat=source_config.fetch("chat",{})
+   raise ArgumentError,"chat config must be a Hash" unless source_chat.is_a?(Hash)
+   @config.fetch(:chat,{}).merge(ModelFactory.symbolize_keys(source_chat))
   end
  end
 end

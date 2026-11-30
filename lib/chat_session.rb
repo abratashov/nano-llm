@@ -4,16 +4,22 @@ module NanoLLM
   class ChatSession
     attr_reader :history
 
-    def initialize(tokenizer:, generator:, max_history_turns: 10, max_new_tokens: 24, context_length: nil, system_prompt: nil)
+    def initialize(tokenizer:, generator:, max_history_turns: 10, max_new_tokens: 24, context_length: nil, system_prompt: nil,
+                   retriever: nil, fallback_response: nil)
       raise ArgumentError, "tokenizer must respond to encode, decode, and token_to_id" unless tokenizer.respond_to?(:encode) && tokenizer.respond_to?(:decode) && tokenizer.respond_to?(:token_to_id)
       raise ArgumentError, "generator must respond to generate" unless generator.respond_to?(:generate)
       raise ArgumentError, "max_history_turns must be a positive integer" unless max_history_turns.is_a?(Integer) && max_history_turns.positive?
       raise ArgumentError, "max_new_tokens must be a positive integer" unless max_new_tokens.is_a?(Integer) && max_new_tokens.positive?
       raise ArgumentError, "context_length must be a positive integer" if context_length && (!context_length.is_a?(Integer) || !context_length.positive?)
       raise ArgumentError, "system_prompt must be a string or nil" unless system_prompt.nil? || system_prompt.is_a?(String)
+      raise ArgumentError, "retriever must respond to retrieve" if retriever && !retriever.respond_to?(:retrieve)
+      unless fallback_response.nil? || (fallback_response.is_a?(String) && !fallback_response.strip.empty?)
+        raise ArgumentError, "fallback_response must be a non-empty string or nil"
+      end
       @tokenizer, @generator = tokenizer, generator
       @max_history_turns, @max_new_tokens = max_history_turns, max_new_tokens
       @context_length, @system_prompt = context_length, system_prompt&.strip
+      @retriever, @fallback_response = retriever, fallback_response&.strip
       @eos_id = tokenizer.token_to_id["<EOS>"]
       @history = []
     end
@@ -21,13 +27,14 @@ module NanoLLM
     def reply(user_message)
       raise ArgumentError, "message must be a non-empty string" unless user_message.is_a?(String) && !user_message.strip.empty?
       @history << { role: "user", content: user_message.strip }
-      prompt = build_prompt(recent_turns)
-      generated = @generator.generate(prompt: prompt, max_new_tokens: @max_new_tokens,
-                                  strategy: :greedy, eos_token_id: @eos_id)
-      new_ids = generated.drop(prompt.length)
-      stop_ids = %w[<EOS> <SEP> <USER> <ASSISTANT> <BOS>].filter_map { |token| @tokenizer.token_to_id[token] }
-      new_ids = new_ids.take_while { |id| !stop_ids.include?(id) }
-      response = @tokenizer.decode(new_ids, skip_special_tokens: true).strip
+      retrieval = @retriever&.retrieve(user_message)
+      response = if retrieval
+        retrieval.answer
+      elsif @retriever && @fallback_response
+        @fallback_response
+      else
+        generate_response
+      end
       @history << { role: "assistant", content: response }
       response
     end
@@ -37,6 +44,16 @@ module NanoLLM
     end
 
     private
+
+    def generate_response
+      prompt = build_prompt(recent_turns)
+      generated = @generator.generate(prompt: prompt, max_new_tokens: @max_new_tokens,
+                                  strategy: :greedy, eos_token_id: @eos_id)
+      new_ids = generated.drop(prompt.length)
+      stop_ids = %w[<EOS> <SEP> <USER> <ASSISTANT> <BOS>].filter_map { |token| @tokenizer.token_to_id[token] }
+      new_ids = new_ids.take_while { |id| !stop_ids.include?(id) }
+      @tokenizer.decode(new_ids, skip_special_tokens: true).strip
+    end
 
     def recent_turns
       user_indices = @history.each_index.select { |index| @history[index][:role] == "user" }

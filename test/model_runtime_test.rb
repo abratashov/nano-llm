@@ -1,21 +1,22 @@
 require "minitest/autorun"
 require "tmpdir"
 require "json"
+require "stringio"
 require_relative "../lib/tokenizer"
 require_relative "../lib/model_factory"
 require_relative "../lib/checkpoint"
 require_relative "../lib/model_runtime"
 
 class ModelRuntimeTest < Minitest::Test
-  def make_artifact(root, model_name = "test-model")
+  def make_artifact(root, model_name = "test-model", config: nil)
     directory = File.join(root, "artefacts", model_name)
     FileUtils.mkdir_p(directory)
     tokenizer = NanoLLM::Tokenizer.new.build(["hello world", "hi there"])
-    config = { model: { type: "decoder_only_transformer" },
+    config ||= { model: { type: "decoder_only_transformer" },
       architecture: { embedding_dim: 8, num_layers: 1, num_heads: 2, feed_forward_dim: 16, context_length: 64 },
       training: { epochs: 2, learning_rate: 0.01, seed: 42 } }
     File.write(File.join(directory, "config.json"), JSON.pretty_generate(config))
-    File.write(File.join(directory, "config.yml"), config.to_yaml)
+    File.write(File.join(directory, "config.yml"), JSON.pretty_generate(config))
     model = NanoLLM::ModelFactory.build(tokenizer: tokenizer, config: config)
     tokenizer.save(File.join(directory, "tokenizer.json"))
     
@@ -44,6 +45,40 @@ class ModelRuntimeTest < Minitest::Test
   def test_rejects_path_traversal_model_names
     Dir.mktmpdir do |root|
       assert_raises(ArgumentError) { NanoLLM::ModelRuntime.new("../outside", root: root) }
+    end
+  end
+
+  def test_chat_uses_training_examples_when_retrieval_is_enabled
+    Dir.mktmpdir do |root|
+      config = {
+        model: { type: "decoder_only_transformer" },
+        architecture: { embedding_dim: 8, num_layers: 1, num_heads: 2, feed_forward_dim: 16, context_length: 64 },
+        training: { epochs: 2, learning_rate: 0.01, seed: 42 },
+        chat: {
+          retrieval: { minimum_similarity: 0.8 },
+          fallback_response: "Could you name a specific idea?"
+        }
+      }
+      directory = make_artifact(root, config: config)
+      generated_config = JSON.parse(File.read(File.join(directory, "config.json")))
+      generated_config.delete("chat")
+      File.write(File.join(directory, "config.json"), JSON.pretty_generate(generated_config))
+      data_directory = File.join(directory, "data")
+      FileUtils.mkdir_p(data_directory)
+      File.write(File.join(data_directory, "train.yml"), <<~YAML)
+        - id: soul
+          messages:
+          - role: user
+            content: What is the soul?
+          - role: assistant
+            content: The soul is central to a person's life and reason.
+      YAML
+
+      runtime = NanoLLM::ModelRuntime.new("test-model", root: root)
+      output = StringIO.new
+      runtime.chat(input: StringIO.new("what is soul?\n/exit\n"), output: output, retrieval: true)
+
+      assert_includes output.string, "Assistant> The soul is central to a person's life and reason."
     end
   end
 end

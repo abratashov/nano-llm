@@ -1,6 +1,8 @@
 require "minitest/autorun"
 require_relative "../lib/tokenizer"
 require_relative "../lib/chat_session"
+require_relative "../lib/dataset"
+require_relative "../lib/answer_retriever"
 
 class ChatSessionTest < Minitest::Test
   class StubGenerator
@@ -75,6 +77,42 @@ class ChatSessionTest < Minitest::Test
     assert_raises(ArgumentError) do
       NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, context_length: 0)
     end
+  end
+
+  def test_retrieved_answer_bypasses_generation_and_is_recorded
+    dataset = NanoLLM::Dataset.new([
+      {
+        "id" => "soul",
+        "messages" => [
+          { "role" => "user", "content" => "What is the soul?" },
+          { "role" => "assistant", "content" => "The soul is central to a person's life and reason." }
+        ]
+      }
+    ])
+    retriever = NanoLLM::AnswerRetriever.new(dataset: dataset)
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, retriever: retriever)
+
+    assert_equal "The soul is central to a person's life and reason.", session.reply("What is soul?")
+    assert_empty @generator.prompts
+    assert_equal "assistant", session.history.last[:role]
+  end
+
+  def test_unmatched_query_uses_configured_safe_fallback
+    dataset = NanoLLM::Dataset.new([
+      {
+        "id" => "soul",
+        "messages" => [
+          { "role" => "user", "content" => "What is the soul?" },
+          { "role" => "assistant", "content" => "The soul is central to a person's life and reason." }
+        ]
+      }
+    ])
+    retriever = NanoLLM::AnswerRetriever.new(dataset: dataset)
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator,
+      retriever: retriever, fallback_response: "Could you name a specific idea?")
+
+    assert_equal "Could you name a specific idea?", session.reply("What does Plato think?")
+    assert_empty @generator.prompts
   end
 
 end
