@@ -44,6 +44,15 @@ bin/test
 
 ## Model settings
 
+**Tokenizer**
+
+The default `word` tokenizer keeps each whole word as one token. Set `tokenizer.type` to `bpe` to use subword tokenization:
+
+```yaml
+tokenizer:
+  type: bpe
+```
+
 **Optimizers and learning-rate schedules**
 
 Training supports optimizers:
@@ -72,7 +81,7 @@ Training history records learning rate, optimizer steps, gradient norms, and cli
 2. Vector and matrix operations.
 3. Mathematical functions and numerical checks.
 4. Model configuration.
-5. Versioned BPE tokenizer.
+5. Configurable word and versioned BPE tokenizers.
 6. Dataset preparation.
 7. Token embeddings.
 8. Positional encoding.

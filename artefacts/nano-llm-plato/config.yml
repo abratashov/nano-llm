@@ -9,6 +9,7 @@ architecture:
   context_length: 96
 
 tokenizer:
+  type: word
   min_frequency: 1
   max_vocab_size: 512
 

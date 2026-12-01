@@ -21,7 +21,7 @@ module NanoLLM
       set_vocabulary(vocabulary) if vocabulary
     end
 
-    def build(texts, min_frequency: 1, max_vocab_size: nil)
+    def build(texts, type: :word, min_frequency: 1, max_vocab_size: nil)
       raise ArgumentError, "texts must be an enumerable of strings" unless texts.respond_to?(:each)
       raise ArgumentError, "min_frequency must be a positive integer" unless min_frequency.is_a?(Integer) && min_frequency.positive?
       if max_vocab_size && (!max_vocab_size.is_a?(Integer) || max_vocab_size < SPECIAL_TOKENS.length)
@@ -30,6 +30,27 @@ module NanoLLM
 
       texts = texts.to_a
       texts.each { |text| raise ArgumentError, "each text must be a String" unless text.is_a?(String) }
+      type = type.to_s
+      unless %w[word bpe].include?(type)
+        raise ArgumentError, "unsupported tokenizer type: #{type.inspect} (expected word or bpe)"
+      end
+
+      if type == "word"
+        @algorithm = :word
+        frequencies = Hash.new(0)
+        texts.each do |text|
+          tokenize(text).each { |token| frequencies[token] += 1 unless SPECIAL_TOKENS.include?(token) }
+        end
+        tokens = frequencies.select { |_token, count| count >= min_frequency }
+                            .sort_by { |token, count| [-count, token] }
+                            .map(&:first)
+        tokens = tokens.take(max_vocab_size - SPECIAL_TOKENS.length) if max_vocab_size
+        @merges = []
+        set_vocabulary(SPECIAL_TOKENS + tokens)
+        @statistics = statistics_for(texts, frequencies)
+        return self
+      end
+
       @algorithm = :bpe
 
       sequences = texts.flat_map do |text|
@@ -129,7 +150,9 @@ module NanoLLM
       raise ArgumentError, "texts must be an enumerable of strings" unless texts.respond_to?(:each)
       tokens = texts.flat_map do |text|
         raise ArgumentError, "each text must be a String" unless text.is_a?(String)
-        tokenize(text).reject { |token| NON_CONTENT_SPECIAL_TOKENS.include?(token) }
+        tokenize(text)
+          .map { |token| @token_to_id.key?(token) ? token : "<UNK>" }
+          .reject { |token| NON_CONTENT_SPECIAL_TOKENS.include?(token) }
       end
       unknown_count = tokens.count { |token| token == "<UNK>" }
       { token_count: tokens.length, unknown_token_count: unknown_count,
@@ -227,6 +250,17 @@ module NanoLLM
 
     def set_algorithm(algorithm)
       @algorithm = algorithm
+    end
+
+    def statistics_for(texts, frequencies)
+      token_count = frequencies.values.sum
+      covered = frequencies.sum { |token, count| @token_to_id.key?(token) ? count : 0 }
+      lengths = texts.map { |text| tokenize(text).length }
+      { token_count: token_count, unique_tokens: frequencies.size, vocabulary_size: @vocabulary.size,
+        retained_tokens: [@vocabulary.size - SPECIAL_TOKENS.size, 0].max,
+        unknown_token_count: token_count - covered, unknown_token_rate: token_count.zero? ? 0.0 : (token_count - covered).to_f / token_count,
+        min_sequence_length: lengths.min || 0, max_sequence_length: lengths.max || 0,
+        average_sequence_length: lengths.empty? ? 0.0 : lengths.sum.to_f / lengths.size }.freeze
     end
 
     def detokenize_bpe(tokens)

@@ -6,15 +6,23 @@ require_relative "../lib/tokenizer"
 class TokenizerTest < Minitest::Test
   def test_training_is_deterministic
     texts = ["banana bandana", "banana"]
-    first = NanoLLM::Tokenizer.new.build(texts)
-    second = NanoLLM::Tokenizer.new.build(texts)
+    first = NanoLLM::Tokenizer.new.build(texts, type: :bpe)
+    second = NanoLLM::Tokenizer.new.build(texts, type: :bpe)
 
     assert_equal first.vocabulary, second.vocabulary
     assert_equal first.merges, second.merges
   end
 
+  def test_word_tokenizer_is_the_default
+    tokenizer = NanoLLM::Tokenizer.new.build(["Hello, world!"])
+
+    assert_equal :word, tokenizer.algorithm
+    assert_empty tokenizer.merges
+    assert_equal %w[hello , world !], tokenizer.tokenize("Hello, world!")
+  end
+
   def test_unseen_word_uses_known_subword_pieces
-    tokenizer = NanoLLM::Tokenizer.new.build(["cat cart cat cart"])
+    tokenizer = NanoLLM::Tokenizer.new.build(["cat cart cat cart"], type: :bpe)
     ids = tokenizer.encode("car")
 
     refute_includes ids, tokenizer.token_to_id["<UNK>"]
@@ -22,7 +30,7 @@ class TokenizerTest < Minitest::Test
   end
 
   def test_special_tokens_are_atomic_and_punctuation_decodes_readably
-    tokenizer = NanoLLM::Tokenizer.new.build(["hello, world!"])
+    tokenizer = NanoLLM::Tokenizer.new.build(["hello, world!"], type: :bpe)
     ids = tokenizer.encode("<BOS> <USER> hello, world! <SEP> <EOS>")
 
     assert_equal tokenizer.token_to_id["<BOS>"], ids.first
@@ -34,7 +42,7 @@ class TokenizerTest < Minitest::Test
   end
 
   def test_save_load_preserves_bpe_state_and_encoding
-    tokenizer = NanoLLM::Tokenizer.new.build(["hello hello, world"])
+    tokenizer = NanoLLM::Tokenizer.new.build(["hello hello, world"], type: :bpe)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "tokenizer.json")
       tokenizer.save(path)
@@ -84,6 +92,7 @@ class TokenizerTest < Minitest::Test
     assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], max_vocab_size: 1.5) }
     assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], min_frequency: 0) }
     assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build([1]) }
+    assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.build(["text"], type: :character) }
     assert_raises(ArgumentError) { NanoLLM::Tokenizer.new.tokenize(nil) }
   end
 

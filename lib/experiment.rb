@@ -50,6 +50,7 @@ module NanoLLM
       # Build vocabulary from training text only to avoid validation/test leakage.
       tokenizer_config = @config[:tokenizer] || {}
       @tokenizer = Tokenizer.new.build(train_data.texts,
+        type: tokenizer_config[:type] || :word,
         min_frequency: tokenizer_config[:min_frequency] || 1,
         max_vocab_size: tokenizer_config[:max_vocab_size])
       tokenizer_unknown_statistics = {
@@ -218,6 +219,11 @@ module NanoLLM
     def validate_config!
       raise ArgumentError, "model type must be decoder_only_transformer" unless
         @config.fetch(:model).fetch(:type) == "decoder_only_transformer"
+
+      tokenizer_type = (@config[:tokenizer] || {}).fetch(:type, "word").to_s
+      unless %w[word bpe].include?(tokenizer_type)
+        raise ArgumentError, "unsupported tokenizer type: #{tokenizer_type.inspect} (expected word or bpe)"
+      end
 
       architecture = @config.fetch(:architecture)
       training = @config.fetch(:training)

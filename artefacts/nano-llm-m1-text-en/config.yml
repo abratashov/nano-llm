@@ -9,7 +9,9 @@ architecture:
   feed_forward_dim: 16
   context_length: 64
 
+# types: word, bpe
 tokenizer:
+  type: word
   min_frequency: 1
   max_vocab_size: 512
 
