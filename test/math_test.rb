@@ -61,6 +61,18 @@ class MathFunctionsTest < Minitest::Test
     assert_in_delta 1.0, probabilities.sum, 1e-12
   end
 
+  def test_softmax_temperature_changes_distribution_sharpness
+    regular = softmax([1.0, 2.0, 3.0])
+    sharper = softmax([1.0, 2.0, 3.0], temperature: 0.5)
+
+    assert_operator sharper.last, :>, regular.last
+    assert_in_delta 1.0, sharper.sum, 1e-12
+  end
+
+  def test_softmax_rejects_invalid_temperature
+    assert_raises(ArgumentError) { softmax([1.0, 2.0], temperature: 0.0) }
+  end
+
   def test_softmax_rejects_empty_vector
     assert_raises(ArgumentError) { softmax([]) }
   end

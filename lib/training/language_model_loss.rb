@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative '../core/math'
+require_relative '../core/vector'
+
 module NanoLLM
   class LanguageModelLoss
     def initialize(ignore_index: nil)
@@ -40,8 +43,8 @@ module NanoLLM
 
       positions.map do |position|
         target = tokens[position + 1]
-        probability = softmax(logits[position])[target]
-        -Math.log([probability, Float::MIN].max)
+        probabilities = MathFunctions.softmax(logits[position])
+        MathFunctions.cross_entropy(probabilities, target, epsilon: Float::MIN)
       end
     end
 
@@ -69,9 +72,9 @@ module NanoLLM
     end
 
     def gradient_row(logits, target, scale)
-      row = softmax(logits)
+      row = MathFunctions.softmax(logits)
       row[target] -= 1.0
-      row.map { |value| value * scale }
+      Vector.scale(row, scale)
     end
 
     def validate_inputs(logits, tokens, target_mask = nil)
@@ -119,13 +122,6 @@ module NanoLLM
     def validate_token!(token, vocab_size)
       valid = token.is_a?(Integer) && token >= 0 && token < vocab_size
       raise ArgumentError, 'Token IDs must be integers within the vocabulary range' unless valid
-    end
-
-    def softmax(logits)
-      max_logit = logits.max
-      exponents = logits.map { |value| Math.exp(value - max_logit) }
-      sum = exponents.sum
-      exponents.map { |value| value / sum }
     end
   end
 end

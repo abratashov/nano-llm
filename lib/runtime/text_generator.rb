@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../core/math'
+
 module NanoLLM
   module TextGeneratorValidation
     private
@@ -105,8 +107,7 @@ module NanoLLM
     end
 
     def candidate_weights(candidates, temperature)
-      max_logit = candidates.map(&:first).max
-      candidates.map { |value, _| Math.exp((value - max_logit) / temperature) }
+      MathFunctions.softmax(candidates.map(&:first), temperature: temperature)
     end
 
     def filter_top_p(candidates, weights, top_p)

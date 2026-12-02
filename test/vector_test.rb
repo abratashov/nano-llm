@@ -20,6 +20,17 @@ class VectorTest < Minitest::Test
     assert_equal 32, NanoLLM::Vector.dot([1, 2, 3], [4, 5, 6])
   end
 
+  def test_dot_rejects_mismatched_lengths
+    assert_raises(ArgumentError) { NanoLLM::Vector.dot([1], [1, 2]) }
+  end
+
+  def test_add_scaled_mutates_target
+    target = [1, 2]
+
+    assert_same target, NanoLLM::Vector.add_scaled!(target, [3, 4], 0.5)
+    assert_equal [2.5, 4.0], target
+  end
+
   def test_sum
     assert_equal 6, NanoLLM::Vector.sum([1, 2, 3])
   end

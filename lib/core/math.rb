@@ -39,12 +39,13 @@ module NanoLLM
 
     # Converts a vector of logits into probabilities. Subtracting the maximum
     # value prevents overflow when exponentiating large logits.
-    def softmax(logits)
+    def softmax(logits, temperature: 1.0)
       validate_vector!(logits)
       raise ArgumentError, 'softmax requires a non-empty vector' if logits.empty?
+      validate_temperature!(temperature)
 
       max_logit = logits.max
-      exponentials = logits.map { |value| Math.exp(value - max_logit) }
+      exponentials = logits.map { |value| Math.exp((value - max_logit) / temperature) }
       total = exponentials.sum
       exponentials.map { |value| value / total }
     end
@@ -84,6 +85,11 @@ module NanoLLM
 
       raise ArgumentError, 'expected an array of numeric values'
     end
-    private_class_method :validate_vector!
+
+    def validate_temperature!(temperature)
+      valid = temperature.is_a?(Numeric) && temperature.real? && temperature.finite? && temperature.positive?
+      raise ArgumentError, 'temperature must be a positive finite number' unless valid
+    end
+    private_class_method :validate_vector!, :validate_temperature!
   end
 end

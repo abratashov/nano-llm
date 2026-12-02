@@ -2,6 +2,7 @@
 
 require_relative 'layer_norm'
 require_relative 'linear'
+require_relative '../core/vector'
 
 module NanoLLM
   module DecoderParameterTree
@@ -149,7 +150,7 @@ module NanoLLM
       position_vector = @positional_encoding.at(position)
       validate_vector!(token_vector, 'embedding')
       validate_vector!(position_vector, 'positional encoding')
-      token_vector.each_with_index.map { |value, index| value + position_vector[index] }
+      Vector.add(token_vector, position_vector)
     end
 
     def forward_blocks(vectors, sequence_length)

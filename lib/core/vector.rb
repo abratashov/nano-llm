@@ -19,6 +19,12 @@ module NanoLLM
       vector.map { |value| value * scalar }
     end
 
+    def add_scaled!(target, vector, scalar)
+      validate_same_length!(target, vector)
+      target.each_index { |index| target[index] += scalar * vector[index] }
+      target
+    end
+
     def dot(vector_a, vector_b)
       validate_same_length!(vector_a, vector_b)
       vector_a.each_index.sum { |index| vector_a[index] * vector_b[index] }

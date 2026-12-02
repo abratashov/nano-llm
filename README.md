@@ -52,11 +52,18 @@ bin/data_import nano-llm-plato
 
 ## Development
 
-Run the test suite using Ruby's bundled Minitest. No additional gem installation is required.
-
 ```bash
+# Install the test dependencies and run the Minitest suite.
+bundle install
+
+# The test runner enforces a minimum of 95% line coverage.
 bin/test
 ```
+
+## Model building
+
+See the [model-building flow and code map](docs/model_building.md) for how a
+model is trained and where each step lives.
 
 ## Model settings
 

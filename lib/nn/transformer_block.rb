@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'layer_norm'
+require_relative '../core/matrix'
 
 module NanoLLM
   class TransformerBlock
@@ -20,11 +21,11 @@ module NanoLLM
       normalized1 = @norm1.forward(inputs)
       @cache = { inputs: copy(inputs), normalized1: normalized1 }
       attended = run_component(@attention, normalized1, inputs.length, 'attention')
-      residual1 = add(inputs, attended)
+      residual1 = Matrix.add(inputs, attended)
       @cache[:residual1] = residual1
       @cache[:normalized2] = @norm2.forward(residual1)
       transformed = run_component(@feed_forward, @cache[:normalized2], inputs.length, 'feed-forward')
-      add(residual1, transformed)
+      Matrix.add(residual1, transformed)
     end
 
     # Propagates gradients through both residual branches and both pre-LayerNorms.
@@ -39,12 +40,6 @@ module NanoLLM
     private
 
     def copy(value) = value.map(&:dup)
-
-    def add(matrix_a, matrix_b)
-      matrix_a.each_with_index.map do |row, row_index|
-        row.each_with_index.map { |value, column_index| value + matrix_b[row_index][column_index] }
-      end
-    end
 
     def validate_components!(embedding_dim, attention, feed_forward)
       validate_embedding_dim!(embedding_dim)
@@ -83,7 +78,7 @@ module NanoLLM
 
     def backward_gradients(inputs, output_gradient)
       ffn, norm2 = feed_forward_gradients(output_gradient)
-      residual1_gradient = add(output_gradient, norm2[:input_gradient])
+      residual1_gradient = Matrix.add(output_gradient, norm2[:input_gradient])
       attention = @attention.backward(@cache[:normalized1], residual1_gradient)
       norm1 = @norm1.backward(inputs, attention[:input_gradient])
       parameter_gradients(attention, ffn, norm1, norm2, residual1_gradient)
@@ -91,7 +86,7 @@ module NanoLLM
 
     def parameter_gradients(attention, ffn, norm1, norm2, residual1_gradient)
       {
-        input_gradient: add(residual1_gradient, norm1[:input_gradient]),
+        input_gradient: Matrix.add(residual1_gradient, norm1[:input_gradient]),
         attention_gradients: attention,
         feed_forward_gradients: ffn,
         norm1_gradients: norm1.slice(:gamma_gradient, :beta_gradient),

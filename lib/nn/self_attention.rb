@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative '../core/math'
+require_relative '../core/vector'
+
 module NanoLLM
   module SelfAttentionBackward
     private
@@ -34,7 +37,9 @@ module NanoLLM
 
     def accumulate_position_attention_gradients(position, context_gradient, gradients)
       probabilities = @cache[:probabilities][position]
-      probability_gradient = probabilities.each_index.map { |index| dot(context_gradient, @cache[:values][index]) }
+      probability_gradient = probabilities.each_index.map do |index|
+        Vector.dot(context_gradient, @cache[:values][index])
+      end
       weighted_sum = weighted_probability_gradient(probabilities, probability_gradient)
       state = attention_position_state(position, context_gradient, gradients)
       accumulate_attention_values(probabilities, probability_gradient, weighted_sum, state)
@@ -68,21 +73,17 @@ module NanoLLM
     end
 
     def update_value_gradient(index, probability, state)
-      add_scaled_vector!(state[:gradients][:value][index], state[:context_gradient], probability)
+      Vector.add_scaled!(state[:gradients][:value][index], state[:context_gradient], probability)
     end
 
     def update_query_gradient(index, score_gradient, state)
       target = state[:gradients][:query][state[:position]]
-      add_scaled_vector!(target, state[:keys][index], score_gradient / @attention_scale)
+      Vector.add_scaled!(target, state[:keys][index], score_gradient / @attention_scale)
     end
 
     def update_key_gradient(index, score_gradient, state)
       target = state[:gradients][:key][index]
-      add_scaled_vector!(target, state[:queries][state[:position]], score_gradient / @attention_scale)
-    end
-
-    def add_scaled_vector!(target, source, scale)
-      target.each_index { |dimension| target[dimension] += scale * source[dimension] }
+      Vector.add_scaled!(target, state[:queries][state[:position]], score_gradient / @attention_scale)
     end
 
     def accumulate_projection_gradients(attention_gradients, input_gradient, gradients)
@@ -96,7 +97,7 @@ module NanoLLM
       @cache[:inputs].each_with_index do |row, position|
         add_outer_product!(gradients[name], row, projected[position])
         contribution = multiply_vector(projected[position], @weights[name].transpose)
-        @embedding_dim.times { |dimension| input_gradient[position][dimension] += contribution[dimension] }
+        Vector.add_scaled!(input_gradient[position], contribution, 1.0)
       end
     end
 
@@ -160,7 +161,9 @@ module NanoLLM
     end
 
     def forward_position(position, queries, keys, values)
-      probabilities = softmax((0..position).map { |index| dot(queries[position], keys[index]) / @attention_scale })
+      probabilities = MathFunctions.softmax(
+        (0..position).map { |index| Vector.dot(queries[position], keys[index]) / @attention_scale }
+      )
       context = weighted_context(probabilities, values)
       @cache[:probabilities] << probabilities
       @cache[:contexts] << context
@@ -170,7 +173,7 @@ module NanoLLM
     def weighted_context(probabilities, values)
       context = Array.new(@embedding_dim, 0.0)
       probabilities.each_with_index do |probability, index|
-        @embedding_dim.times { |dimension| context[dimension] += probability * values[index][dimension] }
+        Vector.add_scaled!(context, values[index], probability)
       end
       context
     end
@@ -209,18 +212,7 @@ module NanoLLM
     end
 
     def multiply_vector(vector, matrix)
-      matrix.transpose.map { |column| dot(vector, column) }
-    end
-
-    def dot(vector_a, vector_b)
-      vector_a.each_index.sum { |index| vector_a[index] * vector_b[index] }
-    end
-
-    def softmax(values)
-      max = values.max
-      exponents = values.map { |value| Math.exp(value - max) }
-      total = exponents.sum
-      exponents.map { |value| value / total }
+      matrix.transpose.map { |column| Vector.dot(vector, column) }
     end
   end
 end
