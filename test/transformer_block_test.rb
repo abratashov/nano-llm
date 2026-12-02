@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/transformer_block"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/transformer_block'
 
 class TransformerBlockTest < Minitest::Test
   class Identity
@@ -22,7 +24,7 @@ class TransformerBlockTest < Minitest::Test
   def test_output_shape_is_preserved
     output = build_block.forward([[1.0, 2.0], [3.0, 4.0]])
     assert_equal 2, output.length
-    assert output.all? { |row| row.length == 2 }
+    assert(output.all? { |row| row.length == 2 })
   end
 
   def test_identity_components_keep_residual_path

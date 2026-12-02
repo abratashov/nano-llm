@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/self_attention"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/self_attention'
 
 class SelfAttentionBackpropTest < Minitest::Test
   def setup
@@ -16,25 +18,34 @@ class SelfAttentionBackpropTest < Minitest::Test
   def test_backward_shapes
     @layer.forward(@inputs)
     result = @layer.backward(@inputs, @upstream)
-    assert_equal @inputs.length, result[:input_gradient].length
-    assert_equal 3, result[:input_gradient].first.length
+    assert_gradient_shapes(result)
+  end
+
+  def assert_gradient_shapes(result)
+    assert_equal [2, 3], [result[:input_gradient].length, result[:input_gradient].first.length]
     assert_equal %i[q k v o], result[:weight_gradients].keys
-    result[:weight_gradients].each_value do |matrix|
-      assert_equal [3, 3], [matrix.length, matrix.first.length]
-    end
+    result[:weight_gradients].each_value { |matrix| assert_equal [3, 3], [matrix.length, matrix.first.length] }
   end
 
   def test_input_gradient_matches_finite_difference
     @layer.forward(@inputs)
     analytical = @layer.backward(@inputs, @upstream)[:input_gradient]
-    epsilon = 1e-6
-    numerical = @inputs.map.with_index do |row, i|
-      row.map.with_index do |value, j|
-        plus = @inputs.map(&:dup); minus = @inputs.map(&:dup)
-        plus[i][j] = value + epsilon; minus[i][j] = value - epsilon
-        (loss(plus) - loss(minus)) / (2 * epsilon)
-      end
+    numerical = numerical_input_gradients
+    assert_input_gradients(analytical, numerical)
+  end
+
+  def numerical_input_gradients
+    @inputs.each_index.map do |i|
+      @inputs[i].each_index.map { |j| numerical_input_gradient(i, j) }
     end
+  end
+
+  def numerical_input_gradient(row, column)
+    original = @inputs[row][column]
+    finite_difference(original) { |value| @inputs[row][column] = value }
+  end
+
+  def assert_input_gradients(analytical, numerical)
     analytical.each_index do |i|
       analytical[i].each_index { |j| assert_in_delta numerical[i][j], analytical[i][j], 1e-6 }
     end
@@ -43,16 +54,25 @@ class SelfAttentionBackpropTest < Minitest::Test
   def test_weight_gradient_matches_finite_difference
     @layer.forward(@inputs)
     analytical = @layer.backward(@inputs, @upstream)[:weight_gradients]
-    epsilon = 1e-6
-    %i[q k v o].each do |name|
-      original = @layer.weights[name][0][0]
-      @layer.weights[name][0][0] = original + epsilon
-      plus = loss(@inputs)
-      @layer.weights[name][0][0] = original - epsilon
-      minus = loss(@inputs)
-      @layer.weights[name][0][0] = original
-      assert_in_delta (plus - minus) / (2 * epsilon), analytical[name][0][0], 1e-6
+    %i[q k v o].each { |name| assert_weight_gradient(name, analytical) }
+  end
+
+  def assert_weight_gradient(name, analytical)
+    numeric = finite_difference(@layer.weights[name][0][0]) do |value|
+      @layer.weights[name][0][0] = value
     end
+    assert_in_delta numeric, analytical[name][0][0], 1e-6
+  end
+
+  def finite_difference(original)
+    epsilon = 1e-6
+    yield(original + epsilon)
+    plus = loss(@inputs)
+    yield(original - epsilon)
+    minus = loss(@inputs)
+    (plus - minus) / (2 * epsilon)
+  ensure
+    yield(original)
   end
 
   def test_backward_requires_matching_forward

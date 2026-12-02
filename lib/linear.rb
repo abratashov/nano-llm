@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module NanoLLM
   # Fully connected linear layer: y = xW + b.
   # Weight layout is [input_dim, output_dim].
@@ -5,9 +7,8 @@ module NanoLLM
     attr_reader :input_dim, :output_dim, :weights, :bias
 
     def initialize(input_dim:, output_dim:, weights: nil, bias: nil)
-      unless [input_dim, output_dim].all? { |value| value.is_a?(Integer) && value.positive? }
-        raise ArgumentError, "input_dim and output_dim must be positive integers"
-      end
+      valid_dimensions = [input_dim, output_dim].all? { |value| value.is_a?(Integer) && value.positive? }
+      raise ArgumentError, 'input_dim and output_dim must be positive integers' unless valid_dimensions
 
       @input_dim = input_dim
       @output_dim = output_dim
@@ -29,27 +30,10 @@ module NanoLLM
     # Returns input_gradient, weight_gradient, and bias_gradient.
     def backward(input, output_gradient)
       validate_input!(input)
-      expected_shape = sequence?(input) ? input.length : nil
-      validate_output_gradient!(output_gradient, expected_shape)
-
       inputs = sequence?(input) ? input : [input]
       gradients = sequence?(output_gradient) ? output_gradient : [output_gradient]
-      input_gradient = Array.new(inputs.length) { Array.new(@input_dim, 0.0) }
-      weight_gradient = Array.new(@input_dim) { Array.new(@output_dim, 0.0) }
-      bias_gradient = Array.new(@output_dim, 0.0)
-
-      inputs.each_with_index do |vector, row|
-        @input_dim.times do |i|
-          @output_dim.times do |j|
-            weight_gradient[i][j] += vector[i] * gradients[row][j]
-            input_gradient[row][i] += @weights[i][j] * gradients[row][j]
-          end
-        end
-        @output_dim.times { |j| bias_gradient[j] += gradients[row][j] }
-      end
-
-      input_gradient = input_gradient.first unless sequence?(input)
-      { input_gradient: input_gradient, weight_gradient: weight_gradient, bias_gradient: bias_gradient }
+      validate_output_gradient!(output_gradient, sequence?(input) ? input.length : nil)
+      gradients_for(inputs, gradients, sequence?(input))
     end
 
     private
@@ -67,35 +51,77 @@ module NanoLLM
     end
 
     def validate_input!(input)
-      valid_vector = lambda do |vector|
-        vector.is_a?(Array) && vector.length == @input_dim && vector.all? { |v| v.is_a?(Numeric) && v.finite? }
-      end
       valid = if sequence?(input)
-                input.all?(&valid_vector)
+                input.all? { |vector| valid_vector?(vector, @input_dim) }
               else
-                valid_vector.call(input)
+                valid_vector?(input, @input_dim)
               end
       raise ArgumentError, "input must be a vector or sequence of vectors of dimension #{@input_dim}" unless valid
     end
 
+    def valid_vector?(vector, dimension)
+      vector.is_a?(Array) && vector.length == dimension && vector.all? { |value| value.is_a?(Numeric) && value.finite? }
+    end
+
     def validate_output_gradient!(gradient, sequence_length)
-      valid_vector = lambda do |vector|
-        vector.is_a?(Array) && vector.length == @output_dim && vector.all? { |v| v.is_a?(Numeric) && v.finite? }
-      end
       valid = if sequence_length
-                gradient.is_a?(Array) && gradient.length == sequence_length && gradient.all?(&valid_vector)
+                gradient.is_a?(Array) && gradient.length == sequence_length &&
+                  gradient.all? { |vector| valid_vector?(vector, @output_dim) }
               else
-                valid_vector.call(gradient)
+                valid_vector?(gradient, @output_dim)
               end
-      raise ArgumentError, "output_gradient has invalid shape or values" unless valid
+      raise ArgumentError, 'output_gradient has invalid shape or values' unless valid
     end
 
     def validate_parameters!
-      unless @weights.is_a?(Array) && @weights.length == @input_dim && @weights.all? { |row| row.is_a?(Array) && row.length == @output_dim && row.all? { |v| v.is_a?(Numeric) && v.finite? } }
-        raise ArgumentError, "weights must have shape [#{@input_dim}, #{@output_dim}] and numeric values"
+      validate_weights!
+      validate_bias!
+    end
+
+    def validate_weights!
+      valid = @weights.is_a?(Array) && @weights.length == @input_dim &&
+              @weights.all? { |row| valid_vector?(row, @output_dim) }
+      raise ArgumentError, "weights must have shape [#{@input_dim}, #{@output_dim}] and numeric values" unless valid
+    end
+
+    def validate_bias!
+      return if valid_vector?(@bias, @output_dim)
+
+      raise ArgumentError, "bias must have dimension #{@output_dim} and numeric values"
+    end
+
+    def gradients_for(inputs, gradients, sequence_input)
+      input_gradient = Array.new(inputs.length) { Array.new(@input_dim, 0.0) }
+      weight_gradient = Array.new(@input_dim) { Array.new(@output_dim, 0.0) }
+      bias_gradient = Array.new(@output_dim, 0.0)
+      accumulate_gradients(inputs, gradients, input_gradient, weight_gradient, bias_gradient)
+      input_gradient = input_gradient.first unless sequence_input
+      { input_gradient: input_gradient, weight_gradient: weight_gradient, bias_gradient: bias_gradient }
+    end
+
+    def accumulate_gradients(inputs, gradients, input_gradient, weight_gradient, bias_gradient)
+      inputs.each_with_index do |vector, row|
+        accumulate_row_gradients(vector, gradients[row], input_gradient[row], weight_gradient, bias_gradient)
       end
-      unless @bias.is_a?(Array) && @bias.length == @output_dim && @bias.all? { |v| v.is_a?(Numeric) && v.finite? }
-        raise ArgumentError, "bias must have dimension #{@output_dim} and numeric values"
+    end
+
+    def accumulate_row_gradients(vector, output_gradient, input_gradient, weight_gradient, bias_gradient)
+      accumulate_weight_gradient(vector, output_gradient, weight_gradient)
+      input_gradient.replace(input_gradient_for(output_gradient))
+      @output_dim.times { |index| bias_gradient[index] += output_gradient[index] }
+    end
+
+    def accumulate_weight_gradient(vector, output_gradient, weight_gradient)
+      @input_dim.times do |input_index|
+        @output_dim.times do |output_index|
+          weight_gradient[input_index][output_index] += vector[input_index] * output_gradient[output_index]
+        end
+      end
+    end
+
+    def input_gradient_for(output_gradient)
+      @weights.map do |row|
+        row.each_with_index.sum { |weight, index| weight * output_gradient[index] }
       end
     end
   end

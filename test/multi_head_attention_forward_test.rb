@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/multi_head_attention"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/multi_head_attention'
 
 class MultiHeadAttentionTest < Minitest::Test
   def setup
@@ -15,14 +17,17 @@ class MultiHeadAttentionTest < Minitest::Test
   def test_forward_preserves_sequence_and_embedding_dimensions
     output = @attention.forward(@inputs)
     assert_equal 4, output.length
-    assert output.all? { |row| row.length == 16 }
+    assert(output.all? { |row| row.length == 16 })
   end
 
   def test_each_head_has_query_key_and_value_weights
-    assert_equal %i[q k v], @attention.weights[:heads].first.keys
     assert_equal 2, @attention.weights[:heads].length
-    assert_equal [16, 8], [@attention.weights[:heads].first[:q].length,
-                           @attention.weights[:heads].first[:q].first.length]
+    assert_head_weights(@attention.weights[:heads].first)
+  end
+
+  def assert_head_weights(head)
+    assert_equal %i[q k v], head.keys
+    assert_equal [16, 8], [head[:q].length, head[:q].first.length]
   end
 
   def test_output_projection_shape

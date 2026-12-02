@@ -1,10 +1,12 @@
-require "minitest/autorun"
-require_relative "../lib/linear"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/linear'
 
 class LinearTest < Minitest::Test
   def layer
     NanoLLM::Linear.new(input_dim: 2, output_dim: 2,
-      weights: [[1.0, 2.0], [3.0, 4.0]], bias: [0.5, -0.5])
+                        weights: [[1.0, 2.0], [3.0, 4.0]], bias: [0.5, -0.5])
   end
 
   def test_forward_vector
@@ -31,7 +33,7 @@ class LinearTest < Minitest::Test
 
   def test_rejects_invalid_input
     assert_raises(ArgumentError) { layer.forward([1.0]) }
-    assert_raises(ArgumentError) { layer.forward([1.0, "x"]) }
+    assert_raises(ArgumentError) { layer.forward([1.0, 'x']) }
   end
 
   def test_rejects_invalid_gradient_shape

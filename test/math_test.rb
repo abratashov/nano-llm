@@ -1,10 +1,10 @@
-require "minitest/autorun"
-require_relative "../lib/math"
+# frozen_string_literal: true
 
+require 'minitest/autorun'
+require_relative '../lib/math'
 
 class MathFunctionsTest < Minitest::Test
   include NanoLLM::MathFunctions
-
 
   def test_relu
     assert_equal 0.0, relu(-3)
@@ -46,7 +46,7 @@ class MathFunctionsTest < Minitest::Test
   def test_softmax_probabilities_sum_to_one
     probabilities = softmax([1.0, 2.0, 3.0])
     assert_in_delta 1.0, probabilities.sum, 1e-12
-    assert probabilities.all? { |probability| probability >= 0.0 && probability <= 1.0 }
+    assert(probabilities.all? { |probability| probability.between?(0.0, 1.0) })
   end
 
   def test_softmax_preserves_order

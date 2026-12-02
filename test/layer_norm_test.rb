@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/layer_norm"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/layer_norm'
 
 class LayerNormTest < Minitest::Test
   def setup
@@ -26,35 +28,31 @@ class LayerNormTest < Minitest::Test
 
   def test_input_gradient_matches_finite_difference
     result = @layer.backward(@inputs, @upstream)
-    original = @inputs[0][1]
-    h = 1e-5
-    @inputs[0][1] = original + h
-    plus = objective
-    @inputs[0][1] = original - h
-    minus = objective
-    @inputs[0][1] = original
-    numeric = (plus - minus) / (2 * h)
+    numeric = finite_difference(@inputs[0][1]) { |value| @inputs[0][1] = value }
     assert_in_delta numeric, result[:input_gradient][0][1], 1e-5
   end
 
-  def test_gamma_and_beta_gradients_match_finite_difference
+  def test_gamma_gradient_matches_finite_difference
     result = @layer.backward(@inputs, @upstream)
-    h = 1e-5
-    original = @layer.gamma[1]
-    @layer.gamma[1] = original + h
-    plus = objective
-    @layer.gamma[1] = original - h
-    minus = objective
-    @layer.gamma[1] = original
-    assert_in_delta (plus - minus) / (2 * h), result[:gamma_gradient][1], 1e-5
+    numeric = finite_difference(@layer.gamma[1]) { |value| @layer.gamma[1] = value }
+    assert_in_delta numeric, result[:gamma_gradient][1], 1e-5
+  end
 
-    original = @layer.beta[2]
-    @layer.beta[2] = original + h
+  def test_beta_gradient_matches_finite_difference
+    result = @layer.backward(@inputs, @upstream)
+    numeric = finite_difference(@layer.beta[2]) { |value| @layer.beta[2] = value }
+    assert_in_delta numeric, result[:beta_gradient][2], 1e-5
+  end
+
+  def finite_difference(original)
+    epsilon = 1e-5
+    yield(original + epsilon)
     plus = objective
-    @layer.beta[2] = original - h
+    yield(original - epsilon)
     minus = objective
-    @layer.beta[2] = original
-    assert_in_delta (plus - minus) / (2 * h), result[:beta_gradient][2], 1e-5
+    (plus - minus) / (2 * epsilon)
+  ensure
+    yield(original)
   end
 
   def test_rejects_mismatched_gradient

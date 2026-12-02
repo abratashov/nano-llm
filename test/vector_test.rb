@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-
-require "minitest/autorun"
-require_relative "../lib/vector"
-
+require 'minitest/autorun'
+require_relative '../lib/vector'
 
 class VectorTest < Minitest::Test
   def test_add

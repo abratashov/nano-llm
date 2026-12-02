@@ -1,0 +1,8 @@
+AllCops:
+  TargetRubyVersion: 4.0
+  NewCops: enable
+  SuggestExtensions: true
+
+# Disable mandatory class documentation
+Style/Documentation:
+  Enabled: false

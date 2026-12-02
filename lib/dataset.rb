@@ -1,4 +1,6 @@
-require "yaml"
+# frozen_string_literal: true
+
+require 'yaml'
 
 module NanoLLM
   class Dataset
@@ -7,7 +9,7 @@ module NanoLLM
     attr_reader :records, :statistics
 
     def initialize(records)
-      raise ArgumentError, "records must be an array" unless records.is_a?(Array)
+      raise ArgumentError, 'records must be an array' unless records.is_a?(Array)
 
       @records = records.map { |record| validate_record(record) }.freeze
       @statistics = calculate_statistics.freeze
@@ -15,8 +17,8 @@ module NanoLLM
 
     def self.load(path)
       new(YAML.safe_load_file(path, permitted_classes: [], permitted_symbols: [], aliases: false))
-    rescue Psych::Exception => error
-      raise ArgumentError, "invalid dataset YAML: #{error.message}"
+    rescue Psych::Exception => e
+      raise ArgumentError, "invalid dataset YAML: #{e.message}"
     end
 
     def texts
@@ -30,30 +32,68 @@ module NanoLLM
     private
 
     def validate_record(record)
-      raise ArgumentError, "each record must be an object" unless record.is_a?(Hash)
-      id = record["id"]
-      messages = record["messages"]
-      raise ArgumentError, "record id must be a non-empty string" unless id.is_a?(String) && !id.strip.empty?
-      raise ArgumentError, "messages must be a non-empty array" unless messages.is_a?(Array) && !messages.empty?
+      validate_record_type!(record)
+      id = validate_record_id!(record['id'])
+      messages = validate_record_messages!(record['messages'])
+      validate_conversation!(messages)
+      { id: id, messages: messages.freeze }.freeze
+    end
 
-      validated_messages = messages.each_with_index.map do |message, index|
-        raise ArgumentError, "message #{index} must be an object" unless message.is_a?(Hash)
-        role = message["role"]
-        content = message["content"]
-        raise ArgumentError, "message #{index} has invalid role" unless ROLES.include?(role)
-        raise ArgumentError, "message #{index} content must be a non-empty string" unless content.is_a?(String) && !content.strip.empty?
-        normalized = content.gsub(/[\r\n\t]+/, " ").gsub(/\s{2,}/, " ").strip
-        raise ArgumentError, "message #{index} content is empty after normalization" if normalized.empty?
-        { role: role, content: normalized }.freeze
+    def validate_record_type!(record)
+      raise ArgumentError, 'each record must be an object' unless record.is_a?(Hash)
+    end
+
+    def validate_record_id!(id)
+      raise ArgumentError, 'record id must be a non-empty string' unless id.is_a?(String) && !id.strip.empty?
+
+      id
+    end
+
+    def validate_record_messages!(messages)
+      raise ArgumentError, 'messages must be a non-empty array' unless messages.is_a?(Array) && !messages.empty?
+
+      messages.each_with_index.map { |message, index| validate_message(message, index) }
+    end
+
+    def validate_message(message, index)
+      raise ArgumentError, "message #{index} must be an object" unless message.is_a?(Hash)
+
+      role = validate_role(message['role'], index)
+      content = validate_content(message['content'], index)
+      normalized = normalize_content(content, index)
+
+      { role: role, content: normalized }.freeze
+    end
+
+    def validate_role(role, index)
+      raise ArgumentError, "message #{index} has invalid role" unless ROLES.include?(role)
+
+      role
+    end
+
+    def validate_content(content, index)
+      valid = content.is_a?(String) && !content.strip.empty?
+      raise ArgumentError, "message #{index} content must be a non-empty string" unless valid
+
+      content
+    end
+
+    def normalize_content(content, index)
+      normalized = content.gsub(/[\r\n\t]+/, ' ').gsub(/\s{2,}/, ' ').strip
+      raise ArgumentError, "message #{index} content is empty after normalization" if normalized.empty?
+
+      normalized
+    end
+
+    def validate_conversation!(messages)
+      unless messages.first[:role] == 'user' && messages.last[:role] == 'assistant'
+        raise ArgumentError,
+              'conversation must start with user and end with assistant'
       end
 
-      unless validated_messages.first[:role] == "user" && validated_messages.last[:role] == "assistant"
-        raise ArgumentError, "conversation must start with user and end with assistant"
+      messages.each_cons(2) do |left, right|
+        raise ArgumentError, 'messages must alternate user and assistant' if left[:role] == right[:role]
       end
-      validated_messages.each_cons(2) do |left, right|
-        raise ArgumentError, "messages must alternate user and assistant" if left[:role] == right[:role]
-      end
-      { id: id, messages: validated_messages.freeze }.freeze
     end
 
     def calculate_statistics

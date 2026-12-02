@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/embedding"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/embedding'
 
 class EmbeddingTest < Minitest::Test
   def setup
@@ -8,7 +10,7 @@ class EmbeddingTest < Minitest::Test
 
   def test_matrix_dimensions
     assert_equal 5, @embedding.weights.length
-    assert @embedding.weights.all? { |row| row.length == 3 }
+    assert(@embedding.weights.all? { |row| row.length == 3 })
   end
 
   def test_lookup_returns_vector_for_token_id
@@ -40,11 +42,11 @@ class EmbeddingTest < Minitest::Test
   def test_rejects_out_of_range_token_id
     assert_raises(ArgumentError) { @embedding.lookup(-1) }
     assert_raises(ArgumentError) { @embedding.lookup(5) }
-    assert_raises(ArgumentError) { @embedding.lookup("1") }
+    assert_raises(ArgumentError) { @embedding.lookup('1') }
   end
 
   def test_rejects_invalid_forward_input
     assert_raises(ArgumentError) { @embedding.forward(1) }
-    assert_raises(ArgumentError) { @embedding.forward([1, "2"]) }
+    assert_raises(ArgumentError) { @embedding.forward([1, '2']) }
   end
 end

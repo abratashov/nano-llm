@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/positional_encoding"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/positional_encoding'
 
 class PositionalEncodingTest < Minitest::Test
   def setup
@@ -22,7 +24,7 @@ class PositionalEncodingTest < Minitest::Test
   def test_forward_shape
     result = @encoding.forward(3)
     assert_equal 3, result.length
-    assert result.all? { |row| row.length == 4 }
+    assert(result.all? { |row| row.length == 4 })
   end
 
   def test_forward_values_match_at

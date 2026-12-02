@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/feed_forward"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/feed_forward'
 
 class FeedForwardTest < Minitest::Test
   def setup
@@ -25,17 +27,24 @@ class FeedForwardTest < Minitest::Test
     input = [[0.2, 0.7]]
     upstream = [[0.4, -0.2]]
     analytic = @network.backward(input, upstream)[:input_gradient][0][0]
-    original = input[0][0]
-    epsilon = 1e-5
-    input[0][0] = original + epsilon
-    plus = @network.forward(input)[0].zip(upstream[0]).sum { |a, b| a * b }
-    input[0][0] = original - epsilon
-    minus = @network.forward(input)[0].zip(upstream[0]).sum { |a, b| a * b }
-    input[0][0] = original
-    numeric = (plus - minus) / (2 * epsilon)
+    numeric = numeric_input_gradient(input, upstream)
     assert_in_delta numeric, analytic, 1e-4
   end
 
+  def numeric_input_gradient(input, upstream)
+    original = input[0][0]
+    epsilon = 1e-5
+    plus = forward_objective(input, upstream, original + epsilon)
+    minus = forward_objective(input, upstream, original - epsilon)
+    (plus - minus) / (2 * epsilon)
+  ensure
+    input[0][0] = original
+  end
+
+  def forward_objective(input, upstream, value)
+    input[0][0] = value
+    @network.forward(input)[0].zip(upstream[0]).sum { |a, b| a * b }
+  end
 
   def test_rejects_invalid_output_gradient
     assert_raises(ArgumentError) { @network.backward([[1.0, 2.0]], [[1.0]]) }

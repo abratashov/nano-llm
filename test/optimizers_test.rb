@@ -1,5 +1,7 @@
-require "minitest/autorun"
-require_relative "../lib/optimizers"
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../lib/optimizers'
 
 class OptimizersTest < Minitest::Test
   def test_adam_updates_parameters_and_tracks_steps

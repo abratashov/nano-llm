@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Mathematical functions used by nano-llm neural network components.
 # This module depends only on Ruby's standard Math module.
 module NanoLLM
@@ -5,11 +7,11 @@ module NanoLLM
     module_function
 
     def relu(value)
-      value > 0 ? value : 0.0
+      value.positive? ? value : 0.0
     end
 
     def relu_derivative(value)
-      value > 0 ? 1.0 : 0.0
+      value.positive? ? 1.0 : 0.0
     end
 
     def sigmoid(value)
@@ -32,15 +34,14 @@ module NanoLLM
 
     def tanh_derivative(value)
       activated = tanh(value)
-      1.0 - activated * activated
+      1.0 - (activated * activated)
     end
 
     # Converts a vector of logits into probabilities. Subtracting the maximum
     # value prevents overflow when exponentiating large logits.
     def softmax(logits)
       validate_vector!(logits)
-      raise ArgumentError, "softmax requires a non-empty vector" if logits.empty?
-
+      raise ArgumentError, 'softmax requires a non-empty vector' if logits.empty?
 
       max_logit = logits.max
       exponentials = logits.map { |value| Math.exp(value - max_logit) }
@@ -52,26 +53,36 @@ module NanoLLM
     # the correct class or a probability distribution matching predictions.
     def cross_entropy(predictions, target, epsilon: 1e-12)
       validate_vector!(predictions)
-      raise ArgumentError, "predictions must be non-empty" if predictions.empty?
-
+      raise ArgumentError, 'predictions must be non-empty' if predictions.empty?
 
       if target.is_a?(Integer)
-        raise ArgumentError, "target index is out of range" unless target.between?(0, predictions.length - 1)
-        -Math.log([predictions[target], epsilon].max)
+        class_cross_entropy(predictions, target, epsilon)
       else
-        validate_vector!(target)
-        raise ArgumentError, "target and predictions must have the same length" unless target.length == predictions.length
-        target.each_with_index.sum do |target_probability, index|
-          target_probability.zero? ? 0.0 : -target_probability * Math.log([predictions[index], epsilon].max)
-        end
+        distribution_cross_entropy(predictions, target, epsilon)
       end
     end
 
+    def class_cross_entropy(predictions, target, epsilon)
+      raise ArgumentError, 'target index is out of range' unless target.between?(0, predictions.length - 1)
+
+      -Math.log([predictions[target], epsilon].max)
+    end
+    private_class_method :class_cross_entropy
+
+    def distribution_cross_entropy(predictions, target, epsilon)
+      validate_vector!(target)
+      raise ArgumentError, 'target and predictions must have the same length' unless target.length == predictions.length
+
+      target.each_with_index.sum do |target_probability, index|
+        target_probability.zero? ? 0.0 : -target_probability * Math.log([predictions[index], epsilon].max)
+      end
+    end
+    private_class_method :distribution_cross_entropy
 
     def validate_vector!(vector)
-      unless vector.is_a?(Array) && vector.all? { |value| value.is_a?(Numeric) }
-        raise ArgumentError, "expected an array of numeric values"
-      end
+      return if vector.is_a?(Array) && vector.all?(Numeric)
+
+      raise ArgumentError, 'expected an array of numeric values'
     end
     private_class_method :validate_vector!
   end

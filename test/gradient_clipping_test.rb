@@ -1,21 +1,26 @@
-require "minitest/autorun"
-require_relative "../lib/trainer"
-require_relative "../lib/sgd"
+# frozen_string_literal: true
 
+require 'minitest/autorun'
+require_relative '../lib/trainer'
+require_relative '../lib/sgd'
 
 class GradientClippingTest < Minitest::Test
   class Model
     attr_reader :parameters, :last_gradient
+
     def initialize
       @parameters = { weight: [0.0, 0.0] }
     end
-    def forward(tokens)
+
+    def forward(_tokens)
       [[0.0, 0.0]]
     end
+
     def backward(_gradient)
       { weight: [3.0, 4.0] }
     end
   end
+
   class Loss
     def forward(_logits, _tokens) = 1.0
     def backward(_logits, _tokens) = [[1.0, 1.0]]
@@ -24,19 +29,26 @@ class GradientClippingTest < Minitest::Test
   def build_trainer(clip)
     model = Model.new
     trainer = NanoLLM::Trainer.new(model: model, loss_function: Loss.new,
-      optimizer: NanoLLM::SGD.new(learning_rate: 1.0), epochs: 1, gradient_clip_norm: clip)
+                                   optimizer: NanoLLM::SGD.new(learning_rate: 1.0), epochs: 1, gradient_clip_norm: clip)
     [trainer, model]
   end
 
   def test_clips_global_gradient_norm
     trainer, model = build_trainer(2.0)
     metrics = trainer.fit([[1, 2]])
-    # Gradient [3,4] has norm 5 and is scaled to [1.2,1.6].
+    assert_clipped_weights(model)
+    assert_clip_metrics(metrics.first)
+  end
+
+  def assert_clipped_weights(model)
     assert_in_delta(-1.2, model.parameters[:weight][0], 1e-12)
     assert_in_delta(-1.6, model.parameters[:weight][1], 1e-12)
-    assert_equal 1, metrics.first[:clipped_gradients]
-    assert_equal 5.0, metrics.first[:gradient_norm]
-    assert_equal 2.0, metrics.first[:gradient_clip_norm]
+  end
+
+  def assert_clip_metrics(metrics)
+    assert_equal 1, metrics[:clipped_gradients]
+    assert_equal 5.0, metrics[:gradient_norm]
+    assert_equal 2.0, metrics[:gradient_clip_norm]
   end
 
   def test_does_not_change_gradients_below_threshold
