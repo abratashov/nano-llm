@@ -11,5 +11,5 @@ SimpleCov.start do
   minimum_coverage line: 95
 end
 
-Dir["test/*_test.rb"].each { |file| require_relative file }
+Dir["test/**/*_test.rb"].each { |file| require_relative file }
 '
