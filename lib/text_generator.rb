@@ -11,10 +11,19 @@ module NanoLLM
     # Returns prompt plus generated token IDs. Sampling supports temperature, top-k,
     # nucleus (top-p), and repetition penalty.
     def generate(prompt:, max_new_tokens:, strategy: :greedy, temperature: 1.0,
-                top_k: nil, top_p: 1.0, repetition_penalty: 1.0, eos_token_id: nil)
+                top_k: nil, top_p: 1.0, repetition_penalty: 1.0, eos_token_id: nil,
+                stop_condition: nil, disallowed_token_ids: [])
       validate_prompt!(prompt)
       raise ArgumentError, "max_new_tokens must be a non-negative integer" unless max_new_tokens.is_a?(Integer) && max_new_tokens >= 0
       raise ArgumentError, "strategy must be :greedy or :sample" unless %i[greedy sample].include?(strategy)
+      unless stop_condition.nil? || stop_condition.respond_to?(:call)
+        raise ArgumentError, "stop_condition must respond to call"
+      end
+      unless disallowed_token_ids.is_a?(Array) &&
+          disallowed_token_ids.all? { |id| id.is_a?(Integer) && id >= 0 && id < @model.vocab_size } &&
+          disallowed_token_ids.uniq.length < @model.vocab_size
+        raise ArgumentError, "disallowed_token_ids must contain valid token IDs and leave at least one token available"
+      end
       unless temperature.is_a?(Numeric) && temperature.finite? && temperature.positive?
         raise ArgumentError, "temperature must be a positive finite number"
       end
@@ -37,9 +46,11 @@ module NanoLLM
         logits = @model.forward(context)
         row = logits.is_a?(Array) && logits.last
         validate_logits!(row)
-        adjusted = apply_repetition_penalty(row, generated, repetition_penalty)
+        adjusted = apply_repetition_penalty(row, generated, repetition_penalty).dup
+        disallowed_token_ids.each { |id| adjusted[id] = -Float::INFINITY }
         next_id = strategy == :greedy ? adjusted.each_with_index.max_by { |value, _| value }[1] : sample(adjusted, temperature, top_k, top_p)
         generated << next_id
+        break if stop_condition&.call(generated.drop(prompt.length))
         break if !eos_token_id.nil? && next_id == eos_token_id
       end
       generated

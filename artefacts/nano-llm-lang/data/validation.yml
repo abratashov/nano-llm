@@ -1,0 +1,121 @@
+---
+- id: validation-0001
+  messages:
+  - role: user
+    content: wolf chase rabbit
+  - role: assistant
+    content: chase rabbit
+- id: validation-0002
+  messages:
+  - role: user
+    content: dog not
+  - role: assistant
+    content: move
+- id: validation-0003
+  messages:
+  - role: user
+    content: rabbit move nest
+  - role: assistant
+    content: or follow
+- id: validation-0004
+  messages:
+  - role: user
+    content: wolf move stone
+  - role: assistant
+    content: and find food
+- id: validation-0005
+  messages:
+  - role: user
+    content: cat
+  - role: assistant
+    content: sleep nest
+- id: validation-0006
+  messages:
+  - role: user
+    content: fish not
+  - role: assistant
+    content: find
+- id: validation-0007
+  messages:
+  - role: user
+    content: wolf
+  - role: assistant
+    content: see insect
+- id: validation-0008
+  messages:
+  - role: user
+    content: bird eat
+  - role: assistant
+    content: not insect
+- id: validation-0009
+  messages:
+  - role: user
+    content: bird
+  - role: assistant
+    content: find food
+- id: validation-0010
+  messages:
+  - role: user
+    content: cat like
+  - role: assistant
+    content: insect bone
+- id: validation-0011
+  messages:
+  - role: user
+    content: fish sleep water and move
+  - role: assistant
+    content: water
+- id: validation-0012
+  messages:
+  - role: user
+    content: dolphin find
+  - role: assistant
+    content: fish
+- id: validation-0013
+  messages:
+  - role: user
+    content: wolf chase
+  - role: assistant
+    content: rabbit
+- id: validation-0014
+  messages:
+  - role: user
+    content: wolf see
+  - role: assistant
+    content: water
+- id: validation-0015
+  messages:
+  - role: user
+    content: wolf not
+  - role: assistant
+    content: sleep
+- id: validation-0016
+  messages:
+  - role: user
+    content: bird move nest
+  - role: assistant
+    content: or follow
+- id: validation-0017
+  messages:
+  - role: user
+    content: dog help food or sleep
+  - role: assistant
+    content: grass
+- id: validation-0018
+  messages:
+  - role: user
+    content: fish sleep
+  - role: assistant
+    content: water
+- id: validation-0019
+  messages:
+  - role: user
+    content: horse not
+  - role: assistant
+    content: sleep
+- id: validation-0020
+  messages:
+  - role: user
+    content: cat sleep
+  - role: assistant
+    content: and eat food

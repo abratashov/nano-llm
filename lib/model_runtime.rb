@@ -22,7 +22,7 @@ module NanoLLM
    end
    @config=JSON.parse(File.read(config_path), symbolize_names: true); @tokenizer=Tokenizer.load(tokenizer_path); @model=ModelFactory.build(tokenizer:@tokenizer,config:@config); Checkpoint.load(checkpoint_path,model:@model)
   end
-  def chat(input:$stdin,output:$stdout,retrieval:nil)
+  def chat(input:$stdin,output:$stdout,retrieval:nil,max_new_tokens:ChatSession::DEFAULT_MAX_NEW_TOKENS,response_size:nil,reset_each_message:false)
     unless retrieval.nil? || retrieval == true || retrieval == false
      raise ArgumentError,"retrieval must be true, false, or nil"
     end
@@ -37,12 +37,15 @@ module NanoLLM
        minimum_similarity:retrieval_config.fetch(:minimum_similarity,0.8))
     end
     session=ChatSession.new(tokenizer:@tokenizer,generator:generator,
+     max_new_tokens:max_new_tokens,
+     response_size:response_size,
+     reset_each_message:reset_each_message,
      context_length:@config.fetch(:architecture).fetch(:context_length),
      system_prompt:chat_config[:system_prompt],retriever:retriever,
      fallback_response:chat_config[:fallback_response])
-   output.puts "Chat ready for model '#{@model_name}'. Commands: /help, /history, /reset, /exit"
+   output.puts "Chat ready for model '#{@model_name}'. Commands: /help, /h, /history, /reset, /r, /exit, /q, \\q"
    loop do
-    output.print "You> "; line=input.gets; break unless line; message=line.strip; break if %w[/exit /quit exit quit].include?(message.downcase)
+    output.print "You> "; line=input.gets; break unless line; message=line.strip; break if %w[/exit /quit \q /q exit quit].include?(message.downcase)
     case message.downcase
     when "/reset"; session.reset; output.puts "History cleared."; next
     when "/help"; output.puts "Commands: /help, /history, /reset, /exit"; next

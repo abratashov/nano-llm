@@ -1,32 +1,33 @@
 model:
-  type: decoder_only_transformer
+  type: decoder_only_transformer # Model implementation supported by this project.
 
 architecture:
-  embedding_dim: 16
-  num_layers: 1
-  num_heads: 2
-  feed_forward_dim: 32
-  context_length: 96
+  embedding_dim: 16     # Width of each token's internal representation.
+  num_layers: 1         # Number of Transformer blocks.
+  num_heads: 2          # Attention heads per block; embedding_dim must be divisible by this.
+  feed_forward_dim: 32  # Hidden width of each block's feed-forward network.
+  context_length: 96    # Maximum number of tokens the model can process in one context.
 
 tokenizer:
-  type: word
-  min_frequency: 1
-  max_vocab_size: 512
+  type: word          # word - keeps whole words as tokens / bpe - uses subword tokens.
+  min_frequency: 1    # Minimum frequency for retaining tokens or learning BPE merges.
+  max_vocab_size: 512 # Vocabulary size limit, including special tokens.
 
 chat:
   retrieval:
-    minimum_similarity: 0.8
+    minimum_similarity: 0.8 # Minimum Dice similarity (0.0-1.0); used when retrieval is enabled.
+  # Used when retrieval is enabled but no answer matches closely enough.
   fallback_response: I do not have a close match in my examples yet. Could you name a specific Plato dialogue or idea?
 
 training:
-  batch_size: 16
-  objective: instruction_finetuning
-  epochs: 45
-  learning_rate: 0.01
-  seed: 43
+  batch_size: 16                    # Examples processed before each optimizer update.
+  objective: instruction_finetuning # Trains assistant continuations from conversation context.
+  epochs: 45              # Number of complete passes over the training data.
+  learning_rate: 0.01     # Initial optimizer step size; the scheduler adjusts it over training.
+  seed: 43                # Seed for reproducible initialization and training order.
   optimizer:
-    type: adamw
-    weight_decay: 0.0001
+    type: adamw           # Supported: sgd, adam, adamw.
+    weight_decay: 0.0001  # Decoupled weight-decay regularization for AdamW.
   scheduler:
-    type: cosine
-    minimum_rate: 0.0005
+    type: cosine          # Cosine learning-rate schedule.
+    minimum_rate: 0.0005  # Minimum learning rate reached by the schedule.

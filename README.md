@@ -21,6 +21,10 @@ bin/build nano-llm-plato
 # Run an existing model without training:
 bin/run nano-llm-plato
 bin/chat nano-llm-plato # alias
+# Start each message with fresh context:
+bin/chat --reset nano-llm-plato
+# Generate an answer with exactly 3 words:
+bin/chat --res-size 3 nano-llm-plato
 # Chat commands: `/reset`, `/exit`, `/quit`, or Ctrl+D.
 
 # Retrieve a stored answer for a confident match.
@@ -32,6 +36,12 @@ bin/run_experiment
 
 # Benchmark a built model against a dataset without retraining:
 bin/benchmark nano-llm-plato artefacts/nano-llm-plato/data/test.yml
+
+# Export train, test, and validation exchanges as "id | user | assistant" rows:
+bin/data_export nano-llm-plato
+
+# Import train, test, and validation rows into dataset YAML files:
+bin/data_import nano-llm-plato
 ```
 
 ## Development

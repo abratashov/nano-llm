@@ -3,6 +3,5 @@
 /artefacts/*/tokenizer.json
 /artefacts/*/checkpoint.json
 /artefacts/*/results.json
-/artefacts/*/build/
-/artefacts/*/checkpoints/
-/artefacts/*/weights/
+/artefacts/*/export/
+/artefacts/*/import/

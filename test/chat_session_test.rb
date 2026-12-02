@@ -6,14 +6,17 @@ require_relative "../lib/answer_retriever"
 
 class ChatSessionTest < Minitest::Test
   class StubGenerator
-    attr_reader :prompts
+    attr_reader :prompts, :requested_lengths
     def initialize(tokenizer, replies)
       @tokenizer, @replies = tokenizer, replies
       @prompts = []
+      @requested_lengths = []
     end
-    def generate(prompt:, max_new_tokens:, strategy:, eos_token_id:)
+    def generate(prompt:, max_new_tokens:, strategy:, eos_token_id:, stop_condition: nil, disallowed_token_ids: [])
       @prompts << prompt.dup
-      prompt + @tokenizer.encode(@replies.shift) + [eos_token_id]
+      @requested_lengths << max_new_tokens
+      generated = prompt + @tokenizer.encode(@replies.shift)
+      eos_token_id ? generated + [eos_token_id] : generated
     end
   end
 
@@ -28,6 +31,33 @@ class ChatSessionTest < Minitest::Test
     assert_equal [{ role: "user", content: "hello" }, { role: "assistant", content: "hello there" }], @session.history
   end
 
+  def test_custom_answer_length_is_forwarded_to_generator
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: @generator, max_new_tokens: 3)
+
+    session.reply("hello")
+
+    assert_equal [3], @generator.requested_lengths
+  end
+
+  def test_response_size_returns_exactly_the_requested_number_of_words
+    generator = StubGenerator.new(@tokenizer, ["hello, there how are you fine thanks"])
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: generator, response_size: 5)
+
+    answer = session.reply("hello")
+
+    assert_equal "hello there how are you", answer
+    assert_equal 5, answer.split.length
+  end
+
+  def test_response_size_fails_explicitly_if_generation_is_too_short
+    generator = StubGenerator.new(@tokenizer, ["hello"])
+    session = NanoLLM::ChatSession.new(tokenizer: @tokenizer, generator: generator, response_size: 2)
+
+    error = assert_raises(RuntimeError) { session.reply("hello") }
+
+    assert_match(/ended before reaching the requested 2 words/, error.message)
+  end
+
   def test_prompt_contains_prior_turns
     @session.reply("hello")
     @session.reply("how are you")
@@ -35,6 +65,22 @@ class ChatSessionTest < Minitest::Test
     assert_includes prompt, "hello"
     assert_includes prompt, "hello there"
     assert_includes prompt, "how are you"
+  end
+
+  def test_reset_each_message_uses_fresh_context
+    session = NanoLLM::ChatSession.new(
+      tokenizer: @tokenizer, generator: @generator, reset_each_message: true
+    )
+    session.reply("hello")
+    session.reply("how are you")
+
+    prompt = @tokenizer.decode(@generator.prompts.last)
+    refute_includes prompt, "hello there"
+    assert_includes prompt, "how are you"
+    assert_equal [
+      { role: "user", content: "how are you" },
+      { role: "assistant", content: "i am fine" }
+    ], session.history
   end
 
   def test_reset_clears_history

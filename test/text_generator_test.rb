@@ -25,6 +25,27 @@ class TextGeneratorTest < Minitest::Test
     assert_equal [0, 3], result
   end
 
+  def test_stops_when_stop_condition_is_met
+    model = FixedModel.new([0.0, 0.0, 3.0, 0.0])
+    stop_condition = ->(new_ids) { new_ids.length == 2 }
+
+    result = NanoLLM::TextGenerator.new(model: model).generate(
+      prompt: [0], max_new_tokens: 5, stop_condition: stop_condition
+    )
+
+    assert_equal [0, 2, 2], result
+  end
+
+  def test_disallowed_token_ids_are_never_generated
+    model = FixedModel.new([0.0, 1.0, 3.0, 4.0])
+
+    result = NanoLLM::TextGenerator.new(model: model).generate(
+      prompt: [0], max_new_tokens: 2, disallowed_token_ids: [3]
+    )
+
+    assert_equal [0, 2, 2], result
+  end
+
   def test_context_length_truncates_model_input
     model = FixedModel.new([0.0, 1.0, 0.0, 0.0])
     NanoLLM::TextGenerator.new(model: model, context_length: 2).generate(prompt: [0, 1, 2], max_new_tokens: 1)
