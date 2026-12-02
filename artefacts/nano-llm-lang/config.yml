@@ -1,23 +1,35 @@
-# Single source of truth for this model.
 model:
-  type: decoder_only_transformer
+  type: decoder_only_transformer # Model implementation; currently the only supported type.
 
 architecture:
-  embedding_dim: 8
-  num_layers: 1
-  num_heads: 2
-  feed_forward_dim: 16
-  context_length: 64
+  embedding_dim: 8      # Wider representations capture more distinctions, but cost more and may overfit;
+                        #   must divide evenly by num_heads.
+  num_layers: 1         # More blocks can learn deeper patterns, but increase compute and overfitting risk.
+  num_heads: 2          # More heads allow more attention patterns; at fixed width each is narrower;
+                        #   must divide embedding_dim.
+  feed_forward_dim: 16  # Wider layers add per-token capacity, but increase compute and may overfit.
+  context_length: 64    # Longer contexts retain more history, but cost more; must fit the longest training sequence.
 
-# types: word, bpe
 tokenizer:
-  type: word
-  min_frequency: 1
-  max_vocab_size: 512
+  type: word          # word - uses whole words; bpe - uses subwords and handles unseen word forms better.
+  min_frequency: 1    # Higher values reduce rare words/merges, but can increase unknowns or split words into pieces.
+  max_vocab_size: 512 # Higher limits retain more vocabulary and reduce unknowns, but increase model cost; includes special tokens.
+
+chat:
+  retrieval:
+    minimum_similarity: 0.8 # Dice threshold (0-1): higher means fewer weak matches but more fallbacks; lower risks unrelated matches.
+  # Retrieval-only fallback; does not train the model.
+  fallback_response: I do not have a close match in my examples yet. Could you name a specific Plato dialogue or idea?
 
 training:
-  batch_size: 4
-  objective: instruction_finetuning
-  epochs: 40
-  learning_rate: 0.01
-  seed: 42
+  batch_size: 4                     # Larger batches smooth updates but use more memory and mean fewer updates per epoch.
+  objective: instruction_finetuning # Trains on assistant replies; language_modeling also trains on prompt tokens.
+  epochs: 40              # More passes can improve fit until validation quality stalls; too many may overfit.
+  learning_rate: 0.01     # Too high can destabilize training; too low can slow learning or leave the model underfit.
+  seed: 42                # Controls initialization and data order for reproducible comparisons, not quality by itself.
+  optimizer:
+    type: adamw           # Optimizer choice affects convergence; compare alternatives on the same validation data.
+    weight_decay: 0.0001  # More AdamW decay can reduce overfitting; too much may prevent useful learning.
+  scheduler:
+    type: cosine          # Gradually lowers the learning rate; changes optimization, not model capacity.
+    minimum_rate: 0.0005  # Higher values keep late updates larger; too high may hinder convergence, too low may slow learning.

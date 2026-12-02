@@ -1,37 +1,43 @@
 # nano-llm
 
-A minimal LLM framework implemented from scratch in pure Ruby. The project explores tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
+A minimal LLM framework implemented from scratch in pure Ruby. The project explores the fundamentals of language models by implementing tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
 
 ## Principles
 
-- Pure Ruby, using the standard library only.
-- Learn by implementing and inspecting the math directly.
-- Develop incrementally in small, testable PRs.
-- Keep shared framework code separate from model-specific configuration, data, and generated artifacts.
+- **Pure Ruby:** use the Ruby standard library only, without external dependencies.
+- **Learn by implementation:** explore the underlying mathematics by implementing and inspecting it directly.
+- **Incremental development:** build the framework through small, testable PRs.
+- **Separation of concerns:** keep shared framework code separate from model-specific configuration, datasets, and generated artifacts.
 
-## Planned commands
-
-These commands are planned; they are not implemented yet.
+## Commands
 
 ```bash
-# Source models live under `artefacts/<model-name>/`, generated artifacts are kept out of Git under the same folder
-# Build model:
+# Model source files live under artefacts/<model-name>/
+# Generated artifacts are stored under the same directory
+# and excluded from Git.
+
+# Build a model (including training):
 bin/build nano-llm-plato
 
-# Run an existing model without training:
+# Run an existing model without retraining:
 bin/run nano-llm-plato
-bin/chat nano-llm-plato # alias
-# Start each message with fresh context:
-bin/chat --reset nano-llm-plato
-# Generate an answer with exactly 3 words:
-bin/chat --res-size 3 nano-llm-plato
-# Chat commands: `/reset`, `/exit`, `/quit`, or Ctrl+D.
 
-# Retrieve a stored answer for a confident match.
-# Multi-word queries are matched using the Dice similarity coefficient.
+# Start an interactive chat session (alias for bin/run):
+bin/chat nano-llm-plato
+
+# Start each message with a fresh context:
+bin/chat --reset nano-llm-plato
+
+# Generate a response of exactly 3 tokens:
+bin/chat --res-size 3 nano-llm-plato
+
+# Available chat commands: /reset, /exit, /quit, or Ctrl+D.
+
+# Retrieve a stored answer without running the LLM.
+# Multi-word queries are matched using the Dice similarity coefficient:
 bin/chat --no-llm nano-llm-plato
 
-# Experiment smoke test: `bin/run_experiment`
+# Run an experiment smoke test:
 bin/run_experiment
 
 # Benchmark a built model against a dataset without retraining:
@@ -46,7 +52,7 @@ bin/data_import nano-llm-plato
 
 ## Development
 
-Run tests with Ruby's bundled Minitest (no additional gem installation needed):
+Run the test suite using Ruby's bundled Minitest. No additional gem installation is required.
 
 ```bash
 bin/test
@@ -54,23 +60,32 @@ bin/test
 
 ## Model settings
 
-**Tokenizer**
+### Tokenizer
 
-The default `word` tokenizer keeps each whole word as one token. Set `tokenizer.type` to `bpe` to use subword tokenization:
+The default `word` tokenizer treats each whole word as a single token.
+
+To use subword tokenization, set `tokenizer.type` to `bpe`:
 
 ```yaml
 tokenizer:
   type: bpe
 ```
 
-**Optimizers and learning-rate schedules**
+### Optimizers and learning-rate schedules
 
-Training supports optimizers:
+Training supports the following optimizers:
+
 - `sgd` (default).
-- `adam` include `beta1`, `beta2`, and `epsilon`.
-- `adamw` additionally supports `weight_decay`.
+- `adam`, with configurable `beta1`, `beta2`, and `epsilon`.
+- `adamw`, which additionally supports `weight_decay`.
 
-Learning-rate scheduling supports `constant` (default), `exponential`, and `cosine`, configured under `training.scheduler`. For example:
+Learning-rate scheduling supports three strategies, configured under `training.scheduler`:
+
+- `constant` (default).
+- `exponential`.
+- `cosine`.
+
+Example configuration:
 
 ```yaml
 training:
@@ -82,8 +97,11 @@ training:
     minimum_rate: 0.0001
 ```
 
-Training history records learning rate, optimizer steps, gradient norms, and clipping counts per epoch.
+Training history records the learning rate, optimizer steps, gradient norms, and gradient clipping counts for each epoch.
 
+## Example
+
+See [nano-llm-lang](docs/nano_llm_lang.md) for an example of the framework running a tiny language model.
 
 ## Roadmap
 
