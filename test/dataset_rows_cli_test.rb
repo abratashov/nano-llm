@@ -4,7 +4,7 @@ require 'minitest/autorun'
 require 'tmpdir'
 require 'fileutils'
 require 'yaml'
-require_relative '../lib/dataset_rows_cli'
+require_relative '../lib/cli/dataset_rows_cli'
 
 class DatasetRowsCLITest < Minitest::Test
   def test_exports_each_user_assistant_pair_to_split_files

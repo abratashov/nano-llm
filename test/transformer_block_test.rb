@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/transformer_block'
+require_relative '../lib/nn/transformer_block'
 
 class TransformerBlockTest < Minitest::Test
   class Identity

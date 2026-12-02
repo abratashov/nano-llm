@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/math'
+require_relative '../lib/core/math'
 
 class MathFunctionsTest < Minitest::Test
   include NanoLLM::MathFunctions

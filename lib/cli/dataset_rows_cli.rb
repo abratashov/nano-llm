@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require 'fileutils'
-require_relative 'dataset'
+require_relative '../data/dataset'
 
 module NanoLLM
   module DatasetRowsCLI
     MODEL_NAME_PATTERN = /\A[a-zA-Z0-9][a-zA-Z0-9._-]*\z/
     SPLITS = %w[train test validation].freeze
 
-    def self.export_model_rows(model_name, root: File.expand_path('..', __dir__))
+    def self.export_model_rows(model_name, root: File.expand_path('../..', __dir__))
       validate_model_name!(model_name)
       data_dir = File.join(root, 'artefacts', model_name, 'data')
       datasets = load_datasets(data_dir)

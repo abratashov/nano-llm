@@ -3,9 +3,9 @@
 require 'json'
 require 'yaml'
 require 'fileutils'
-require_relative 'experiment'
-require_relative 'model_factory'
-require_relative 'checkpoint'
+require_relative '../experiments/experiment'
+require_relative '../nn/model_factory'
+require_relative '../runtime/checkpoint'
 module NanoLLM
   module BuildModelUtilities
     def load_config(path)
@@ -33,7 +33,7 @@ module NanoLLM
     NAME_PATTERN = /\A[a-zA-Z0-9][a-zA-Z0-9._-]*\z/
     extend BuildModelUtilities
 
-    def self.run(model_name, root: File.expand_path('..', __dir__))
+    def self.run(model_name, root: File.expand_path('../..', __dir__))
       build_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       validate_name!(model_name)
       model_dir = File.join(root, 'artefacts', model_name)
@@ -147,6 +147,6 @@ module NanoLLM
   end
 end
 if $PROGRAM_NAME == __FILE__
-  abort 'Usage: ruby lib/build_model.rb MODEL_NAME' unless ARGV.length == 1
+  abort 'Usage: bin/build MODEL_NAME' unless ARGV.length == 1
   NanoLLM::BuildModel.run(ARGV.first)
 end

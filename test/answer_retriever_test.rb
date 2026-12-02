@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/dataset'
-require_relative '../lib/answer_retriever'
+require_relative '../lib/data/dataset'
+require_relative '../lib/data/answer_retriever'
 
 class AnswerRetrieverTest < Minitest::Test
   def setup

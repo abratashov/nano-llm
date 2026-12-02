@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/self_attention'
+require_relative '../lib/nn/self_attention'
 
 class SelfAttentionBackpropTest < Minitest::Test
   def setup

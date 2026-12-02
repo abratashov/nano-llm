@@ -4,10 +4,10 @@ require 'minitest/autorun'
 require 'tmpdir'
 require 'json'
 require 'stringio'
-require_relative '../lib/tokenizer'
-require_relative '../lib/model_factory'
-require_relative '../lib/checkpoint'
-require_relative '../lib/model_runtime'
+require_relative '../lib/data/tokenizer'
+require_relative '../lib/nn/model_factory'
+require_relative '../lib/runtime/checkpoint'
+require_relative '../lib/runtime/model_runtime'
 
 class ModelRuntimeTest < Minitest::Test
   def make_artifact(root, model_name = 'test-model', config: nil)

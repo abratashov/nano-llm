@@ -2,13 +2,13 @@
 
 require 'minitest/autorun'
 require 'tmpdir'
-require_relative '../lib/checkpoint'
-require_relative '../lib/embedding'
-require_relative '../lib/positional_encoding'
-require_relative '../lib/multi_head_attention'
-require_relative '../lib/feed_forward'
-require_relative '../lib/transformer_block'
-require_relative '../lib/decoder_only_transformer'
+require_relative '../lib/runtime/checkpoint'
+require_relative '../lib/nn/embedding'
+require_relative '../lib/nn/positional_encoding'
+require_relative '../lib/nn/multi_head_attention'
+require_relative '../lib/nn/feed_forward'
+require_relative '../lib/nn/transformer_block'
+require_relative '../lib/nn/decoder_only_transformer'
 
 class CheckpointTest < Minitest::Test
   def build_model(seed: 42)

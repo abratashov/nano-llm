@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/decoder_only_transformer'
+require_relative '../lib/nn/decoder_only_transformer'
 
 class DecoderOnlyTransformerTest < Minitest::Test
   class Embedding

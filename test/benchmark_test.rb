@@ -3,7 +3,7 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'yaml'
-require_relative '../lib/benchmark'
+require_relative '../lib/evaluation/benchmark'
 
 class BenchmarkTest < Minitest::Test
   class FakeTokenizer

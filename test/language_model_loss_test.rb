@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/language_model_loss'
+require_relative '../lib/training/language_model_loss'
 
 class LanguageModelLossTest < Minitest::Test
   def test_calculates_next_token_cross_entropy

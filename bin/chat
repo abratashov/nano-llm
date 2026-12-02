@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec ruby "$ROOT/lib/chat_cli.rb" "$@"
+exec ruby "$ROOT/lib/cli/chat_cli.rb" "$@"

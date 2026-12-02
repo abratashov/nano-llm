@@ -3,7 +3,7 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'yaml'
-require_relative '../lib/experiment'
+require_relative '../lib/experiments/experiment'
 
 class ExperimentIntegrationTest < Minitest::Test
   def test_training_reduces_training_loss_and_reports_held_out_metrics

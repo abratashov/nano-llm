@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/positional_encoding'
+require_relative '../lib/nn/positional_encoding'
 
 class PositionalEncodingTest < Minitest::Test
   def setup

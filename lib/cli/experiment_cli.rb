@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative 'experiment'
-root = File.expand_path('..', __dir__)
+require_relative '../experiments/experiment'
+root = File.expand_path('../..', __dir__)
 data = File.join(root, 'artefacts/nano-llm-plato/data')
 experiment = NanoLLM::Experiment.new
 results = experiment.run(

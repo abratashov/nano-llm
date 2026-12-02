@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/matrix'
+require_relative '../lib/core/matrix'
 
 class MatrixTest < Minitest::Test
   def test_shape

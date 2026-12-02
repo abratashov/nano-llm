@@ -3,7 +3,7 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'yaml'
-require_relative '../lib/dataset'
+require_relative '../lib/data/dataset'
 
 class DatasetTest < Minitest::Test
   def valid_record(content = "  Hello\n\tworld  ")

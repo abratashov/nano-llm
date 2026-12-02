@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/layer_norm'
+require_relative '../lib/nn/layer_norm'
 
 class LayerNormTest < Minitest::Test
   def setup

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/transformer_block'
-require_relative '../lib/multi_head_attention'
-require_relative '../lib/feed_forward'
+require_relative '../lib/nn/transformer_block'
+require_relative '../lib/nn/multi_head_attention'
+require_relative '../lib/nn/feed_forward'
 
 class TransformerBlockBackpropTest < Minitest::Test
   def setup

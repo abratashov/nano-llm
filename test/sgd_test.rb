@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/sgd'
+require_relative '../lib/training/sgd'
 
 class SGDTest < Minitest::Test
   def test_updates_scalar_leaves_in_nested_parameter_tree

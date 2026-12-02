@@ -5,10 +5,10 @@ require 'tmpdir'
 require 'fileutils'
 require 'json'
 require 'yaml'
-require_relative '../lib/build_model'
-require_relative '../lib/model_runtime'
-require_relative '../lib/text_generator'
-require_relative '../lib/dataset'
+require_relative '../lib/cli/build_model'
+require_relative '../lib/runtime/model_runtime'
+require_relative '../lib/runtime/text_generator'
+require_relative '../lib/data/dataset'
 
 class ModelRuntimeIntegrationTest < Minitest::Test
   def setup

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/tokenizer'
-require_relative '../lib/dataset'
-require_relative '../lib/conversation_encoder'
+require_relative '../lib/data/tokenizer'
+require_relative '../lib/data/dataset'
+require_relative '../lib/data/conversation_encoder'
 
 class ConversationEncoderTest < Minitest::Test
   def setup

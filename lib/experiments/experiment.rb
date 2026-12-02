@@ -1,23 +1,23 @@
 # frozen_string_literal: true
 
 require 'yaml'
-require_relative 'tokenizer'
-require_relative 'dataset'
-require_relative 'conversation_encoder'
-require_relative 'embedding'
-require_relative 'positional_encoding'
-require_relative 'multi_head_attention'
-require_relative 'feed_forward'
-require_relative 'transformer_block'
-require_relative 'decoder_only_transformer'
-require_relative 'language_model_loss'
-require_relative 'sgd'
-require_relative 'optimizers'
-require_relative 'learning_rate_scheduler'
-require_relative 'trainer'
-require_relative 'evaluation'
-require_relative 'text_generator'
-require_relative 'model_factory'
+require_relative '../data/tokenizer'
+require_relative '../data/dataset'
+require_relative '../data/conversation_encoder'
+require_relative '../nn/embedding'
+require_relative '../nn/positional_encoding'
+require_relative '../nn/multi_head_attention'
+require_relative '../nn/feed_forward'
+require_relative '../nn/transformer_block'
+require_relative '../nn/decoder_only_transformer'
+require_relative '../training/language_model_loss'
+require_relative '../training/sgd'
+require_relative '../training/optimizers'
+require_relative '../training/learning_rate_scheduler'
+require_relative '../training/trainer'
+require_relative '../evaluation/evaluation'
+require_relative '../runtime/text_generator'
+require_relative '../nn/model_factory'
 require_relative 'experiment_runner'
 
 module NanoLLM
@@ -26,7 +26,7 @@ module NanoLLM
 
     attr_reader :tokenizer, :model, :training_history, :results
 
-    DEFAULT_CONFIG_PATH = File.expand_path('../artefacts/nano-llm-plato/config.yml', __dir__).freeze
+    DEFAULT_CONFIG_PATH = File.expand_path('../../artefacts/nano-llm-plato/config.yml', __dir__).freeze
     HELD_OUT_GENERATION_PROMPTS = [
       { category: 'greeting', conversation: [{ role: 'user', content: 'Hello!' }] },
       { category: 'plato', conversation: [{ role: 'user', content: 'What did Plato mean by the cave?' }] },

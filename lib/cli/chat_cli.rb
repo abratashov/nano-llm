@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'optparse'
-require_relative 'model_runtime'
+require_relative '../runtime/model_runtime'
 
 options = { retrieval: false, response_size: nil, reset_each_message: false }
 parser = OptionParser.new do |opts|

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/evaluation'
+require_relative '../lib/evaluation/evaluation'
 
 class EvaluationTest < Minitest::Test
   class FixedModel

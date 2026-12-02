@@ -3,12 +3,12 @@
 require 'json'
 require 'time'
 require 'benchmark'
-require_relative 'model_runtime'
-require_relative 'dataset'
-require_relative 'conversation_encoder'
+require_relative '../runtime/model_runtime'
+require_relative '../data/dataset'
+require_relative '../data/conversation_encoder'
 require_relative 'evaluation'
-require_relative 'language_model_loss'
-require_relative 'text_generator'
+require_relative '../training/language_model_loss'
+require_relative '../runtime/text_generator'
 
 module NanoLLM
   module ProcessMetrics

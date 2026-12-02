@@ -3,7 +3,7 @@
 require 'minitest/autorun'
 require 'tempfile'
 require 'yaml'
-require_relative '../lib/build_model'
+require_relative '../lib/cli/build_model'
 
 class BuildModelTest < Minitest::Test
   def test_loads_yaml_model_config

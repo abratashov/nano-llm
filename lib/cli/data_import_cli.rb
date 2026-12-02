@@ -9,7 +9,7 @@ module NanoLLM
     SPLITS = %w[train test validation].freeze
     ROW_DELIMITER = ' | '
 
-    def self.import_model_data(model_name, root: File.expand_path('..', __dir__))
+    def self.import_model_data(model_name, root: File.expand_path('../..', __dir__))
       validate_model_name!(model_name)
       import_dir = File.join(root, 'artefacts', model_name, 'import')
       datasets = load_import_datasets(import_dir)

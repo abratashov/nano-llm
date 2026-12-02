@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/embedding'
-require_relative '../lib/positional_encoding'
-require_relative '../lib/multi_head_attention'
-require_relative '../lib/feed_forward'
-require_relative '../lib/transformer_block'
-require_relative '../lib/decoder_only_transformer'
-require_relative '../lib/language_model_loss'
-require_relative '../lib/sgd'
-require_relative '../lib/trainer'
+require_relative '../lib/nn/embedding'
+require_relative '../lib/nn/positional_encoding'
+require_relative '../lib/nn/multi_head_attention'
+require_relative '../lib/nn/feed_forward'
+require_relative '../lib/nn/transformer_block'
+require_relative '../lib/nn/decoder_only_transformer'
+require_relative '../lib/training/language_model_loss'
+require_relative '../lib/training/sgd'
+require_relative '../lib/training/trainer'
 
 class TrainerIntegrationTest < Minitest::Test
   def build_model

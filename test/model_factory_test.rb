@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/tokenizer'
-require_relative '../lib/model_factory'
+require_relative '../lib/data/tokenizer'
+require_relative '../lib/nn/model_factory'
 
 class ModelFactoryTest < Minitest::Test
   def test_builds_configured_number_of_transformer_layers

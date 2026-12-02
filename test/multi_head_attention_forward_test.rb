@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/multi_head_attention'
+require_relative '../lib/nn/multi_head_attention'
 
 class MultiHeadAttentionTest < Minitest::Test
   def setup

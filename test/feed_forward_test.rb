@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/feed_forward'
+require_relative '../lib/nn/feed_forward'
 
 class FeedForwardTest < Minitest::Test
   def setup

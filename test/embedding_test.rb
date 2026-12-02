@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/embedding'
+require_relative '../lib/nn/embedding'
 
 class EmbeddingTest < Minitest::Test
   def setup

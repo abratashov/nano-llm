@@ -3,12 +3,12 @@
 require 'json'
 require 'yaml'
 require_relative 'checkpoint'
-require_relative 'tokenizer'
-require_relative 'model_factory'
+require_relative '../data/tokenizer'
+require_relative '../nn/model_factory'
 require_relative 'text_generator'
 require_relative 'chat_session'
-require_relative 'dataset'
-require_relative 'answer_retriever'
+require_relative '../data/dataset'
+require_relative '../data/answer_retriever'
 module NanoLLM
   module ModelRuntimeLoading
     private
@@ -173,7 +173,7 @@ module NanoLLM
 
     attr_reader :model_name, :model_dir, :tokenizer, :model, :config
 
-    def initialize(model_name, root: File.expand_path('..', __dir__))
+    def initialize(model_name, root: File.expand_path('../..', __dir__))
       validate_model_name!(model_name)
       @model_name = model_name
       @model_dir = File.join(root, 'artefacts', model_name)

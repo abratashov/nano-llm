@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/tokenizer'
-require_relative '../lib/chat_session'
-require_relative '../lib/dataset'
-require_relative '../lib/answer_retriever'
+require_relative '../lib/data/tokenizer'
+require_relative '../lib/runtime/chat_session'
+require_relative '../lib/data/dataset'
+require_relative '../lib/data/answer_retriever'
 
 class ChatSessionTest < Minitest::Test
   class StubGenerator

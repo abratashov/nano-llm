@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/trainer'
-require_relative '../lib/sgd'
+require_relative '../lib/training/trainer'
+require_relative '../lib/training/sgd'
 
 class GradientClippingTest < Minitest::Test
   class Model

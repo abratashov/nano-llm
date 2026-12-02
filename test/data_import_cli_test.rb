@@ -3,8 +3,8 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'fileutils'
-require_relative '../lib/data_import_cli'
-require_relative '../lib/dataset'
+require_relative '../lib/cli/data_import_cli'
+require_relative '../lib/data/dataset'
 
 class DataImportCLITest < Minitest::Test
   def test_imports_each_split_into_valid_dataset_yaml

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/learning_rate_scheduler'
+require_relative '../lib/training/learning_rate_scheduler'
 
 class LearningRateSchedulerTest < Minitest::Test
   def test_constant_schedule

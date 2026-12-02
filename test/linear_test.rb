@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../lib/linear'
+require_relative '../lib/nn/linear'
 
 class LinearTest < Minitest::Test
   def layer

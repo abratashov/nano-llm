@@ -3,7 +3,7 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'json'
-require_relative '../lib/tokenizer'
+require_relative '../lib/data/tokenizer'
 
 class TokenizerTest < Minitest::Test
   def test_training_is_deterministic
