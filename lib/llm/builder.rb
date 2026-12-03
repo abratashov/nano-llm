@@ -18,11 +18,11 @@ require_relative '../training/trainer'
 require_relative '../evaluation/evaluation'
 require_relative '../runtime/text_generator'
 require_relative '../nn/model_factory'
-require_relative 'experiment_runner'
+require_relative 'builder_runner'
 
 module NanoLLM
-  class Experiment
-    include ExperimentConfiguration
+  class LLMBuilder
+    include LLMBuilderConfiguration
 
     attr_reader :tokenizer, :model, :training_history, :results
 
@@ -46,7 +46,7 @@ module NanoLLM
     end
 
     def run(train_path:, validation_path:, test_path: nil)
-      state = ExperimentRunner.new(@config).run(
+      state = LLMBuilderRunner.new(@config).run(
         train_path: train_path,
         validation_path: validation_path,
         test_path: test_path
@@ -67,7 +67,7 @@ module NanoLLM
     def apply_legacy_overrides!(overrides)
       allowed = %i[epochs learning_rate seed batch_size]
       unknown = overrides.keys - allowed
-      raise ArgumentError, "unknown experiment options: #{unknown.join(', ')}" unless unknown.empty?
+      raise ArgumentError, "unknown builder options: #{unknown.join(', ')}" unless unknown.empty?
 
       overrides.each { |key, value| @config[:training][key] = value }
     end

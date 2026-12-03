@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative '../experiments/experiment'
+require_relative '../llm/builder'
 root = File.expand_path('../..', __dir__)
 data = File.join(root, 'artefacts/nano-llm-plato/data')
-experiment = NanoLLM::Experiment.new
-results = experiment.run(
+builder = NanoLLM::LLMBuilder.new
+results = builder.run(
   train_path: File.join(data, 'train.yml'),
   validation_path: File.join(data, 'validation.yml'),
   test_path: File.join(data, 'test.yml')
@@ -36,8 +36,8 @@ if results[:test_assistant_only_after]
   test_targets = results[:test_assistant_only_after][:target_tokens]
   puts "Test assistant-only accuracy/targets: #{test_accuracy}/#{test_targets}"
 end
-gradient_norm = format('%.6f', experiment.training_history.last[:gradient_norm])
+gradient_norm = format('%.6f', builder.training_history.last[:gradient_norm])
 puts "Final gradient norm: #{gradient_norm}"
-last_validation_loss = format('%.4f', experiment.training_history.last[:validation_loss])
+last_validation_loss = format('%.4f', builder.training_history.last[:validation_loss])
 puts "Final validation loss: #{last_validation_loss}"
 puts "Generated: #{results[:generated_text]}"

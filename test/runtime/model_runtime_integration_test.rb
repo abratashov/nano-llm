@@ -46,14 +46,14 @@ class ModelRuntimeIntegrationTest < Minitest::Test
     FileUtils.remove_entry(@root) if @root && File.exist?(@root)
   end
 
-  def test_loaded_runtime_chat_matches_experiment_generation
+  def test_loaded_runtime_chat_matches_builder_generation
     runtime = NanoLLM::ModelRuntime.new('nano-llm-plato', root: @root)
-    expected = experiment_response(runtime)
+    expected = builder_response(runtime)
     actual = runtime_response(runtime)
-    assert_equal expected, actual, "chat loaded from checkpoint should reproduce Experiment's generated response"
+    assert_equal expected, actual, "chat loaded from checkpoint should reproduce the builder's generated response"
   end
 
-  def experiment_response(runtime)
+  def builder_response(runtime)
     prompt = runtime_prompt(runtime)
     diagnostic_ids = @results.fetch('generated_token_ids')
     stop_ids = stop_token_ids(runtime)

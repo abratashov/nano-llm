@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module NanoLLM
-  module ExperimentDataPreparation
+  module LLMBuilderDataPreparation
     private
 
     def prepare_data(train_path, validation_path, test_path)
@@ -96,7 +96,7 @@ module NanoLLM
     end
   end
 
-  module ExperimentOptimizerConstruction
+  module LLMBuilderOptimizerConstruction
     private
 
     def build_scheduler(training)
@@ -150,7 +150,7 @@ module NanoLLM
     end
   end
 
-  module ExperimentTrainingOperations
+  module LLMBuilderTrainingOperations
     private
 
     def run_training(data)
@@ -239,7 +239,7 @@ module NanoLLM
     end
   end
 
-  module ExperimentGenerationOperations
+  module LLMBuilderGenerationOperations
     private
 
     def run_generation(data)
@@ -270,7 +270,7 @@ module NanoLLM
     end
 
     def generate_baseline(generator)
-      Experiment::HELD_OUT_GENERATION_PROMPTS.map do |item|
+      LLMBuilder::HELD_OUT_GENERATION_PROMPTS.map do |item|
         generate_baseline_item(generator, item)
       end
     end
@@ -316,7 +316,7 @@ module NanoLLM
     end
   end
 
-  module ExperimentResultsAssembly
+  module LLMBuilderResultsAssembly
     private
 
     def assemble_results(data, training_metrics, generation)
@@ -423,7 +423,7 @@ module NanoLLM
     end
   end
 
-  module ExperimentConfiguration
+  module LLMBuilderConfiguration
     private
 
     def validate_config!
@@ -474,12 +474,12 @@ module NanoLLM
     end
   end
 
-  class ExperimentRunner
-    include ExperimentDataPreparation
-    include ExperimentOptimizerConstruction
-    include ExperimentTrainingOperations
-    include ExperimentGenerationOperations
-    include ExperimentResultsAssembly
+  class LLMBuilderRunner
+    include LLMBuilderDataPreparation
+    include LLMBuilderOptimizerConstruction
+    include LLMBuilderTrainingOperations
+    include LLMBuilderGenerationOperations
+    include LLMBuilderResultsAssembly
 
     def initialize(config)
       @config = config

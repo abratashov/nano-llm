@@ -3,12 +3,12 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'yaml'
-require_relative '../../lib/experiments/experiment'
+require_relative '../../lib/llm/builder'
 
-class ExperimentIntegrationTest < Minitest::Test
+class LLMBuilderIntegrationTest < Minitest::Test
   def test_training_reduces_training_loss_and_reports_held_out_metrics
-    Dir.mktmpdir('nano-llm-experiment-') do |data|
-      results = run_experiment(data)
+    Dir.mktmpdir('nano-llm-builder-') do |data|
+      results = run_builder(data)
       assert_training_results(results)
       assert_evaluation_results(results)
       assert_generation_results(results)
@@ -16,9 +16,9 @@ class ExperimentIntegrationTest < Minitest::Test
     end
   end
 
-  def run_experiment(data)
+  def run_builder(data)
     paths = prepare_paths(data).transform_keys { |key| :"#{key}_path" }
-    NanoLLM::Experiment.new(epochs: 20, seed: 42).run(**paths)
+    NanoLLM::LLMBuilder.new(epochs: 20, seed: 42).run(**paths)
   end
 
   def prepare_paths(data)

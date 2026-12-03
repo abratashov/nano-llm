@@ -3,7 +3,7 @@
 require 'json'
 require 'yaml'
 require 'fileutils'
-require_relative '../experiments/experiment'
+require_relative '../llm/builder'
 require_relative '../nn/model_factory'
 require_relative '../runtime/checkpoint'
 module NanoLLM
@@ -46,13 +46,13 @@ module NanoLLM
     end
 
     def self.build_and_persist(model_dir, config, build_started)
-      experiment = Experiment.new(config: config)
-      results = run_experiment(experiment, model_dir)
+      builder = LLMBuilder.new(config: config)
+      results = run_builder(builder, model_dir)
       timing = {
         artifacts_started: Process.clock_gettime(Process::CLOCK_MONOTONIC),
         build_started: build_started
       }
-      persist_artifacts(experiment, model_dir, config, results, timing)
+      persist_artifacts(builder, model_dir, config, results, timing)
       results
     end
 
@@ -67,21 +67,21 @@ module NanoLLM
       end
     end
 
-    def self.run_experiment(experiment, model_dir)
+    def self.run_builder(builder, model_dir)
       data_dir = File.join(model_dir, 'data')
-      experiment.run(
+      builder.run(
         train_path: File.join(data_dir, 'train.yml'),
         validation_path: File.join(data_dir, 'validation.yml'),
         test_path: File.join(data_dir, 'test.yml')
       )
     end
 
-    def self.persist_artifacts(experiment, model_dir, config, results, timing)
-      experiment.tokenizer.save(File.join(model_dir, 'tokenizer.json'))
+    def self.persist_artifacts(builder, model_dir, config, results, timing)
+      builder.tokenizer.save(File.join(model_dir, 'tokenizer.json'))
       metadata = {
         model_name: File.basename(model_dir), epochs: results[:epochs], vocabulary_size: results[:vocabulary_size]
       }
-      Checkpoint.save(File.join(model_dir, 'checkpoint.json'), model: experiment.model, metadata: metadata)
+      Checkpoint.save(File.join(model_dir, 'checkpoint.json'), model: builder.model, metadata: metadata)
       write_initial_results(model_dir, config, results)
       record_build_timings(results, timing)
       write_results(model_dir, results)
