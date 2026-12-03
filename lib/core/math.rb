@@ -6,37 +6,6 @@ module NanoLLM
   module MathFunctions
     module_function
 
-    def relu(value)
-      value.positive? ? value : 0.0
-    end
-
-    def relu_derivative(value)
-      value.positive? ? 1.0 : 0.0
-    end
-
-    def sigmoid(value)
-      if value >= 0
-        1.0 / (1.0 + Math.exp(-value))
-      else
-        exp_value = Math.exp(value)
-        exp_value / (1.0 + exp_value)
-      end
-    end
-
-    def sigmoid_derivative(value)
-      activated = sigmoid(value)
-      activated * (1.0 - activated)
-    end
-
-    def tanh(value)
-      Math.tanh(value)
-    end
-
-    def tanh_derivative(value)
-      activated = tanh(value)
-      1.0 - (activated * activated)
-    end
-
     # Converts a vector of logits into probabilities. Subtracting the maximum
     # value prevents overflow when exponentiating large logits.
     def softmax(logits, temperature: 1.0)

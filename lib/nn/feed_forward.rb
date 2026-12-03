@@ -16,6 +16,7 @@ module NanoLLM
 
     def accumulate_vector_gradients(gradients, input, output_gradient, row)
       pre_activation = hidden_pre_activation(input)
+      # ReLU keeps positive hidden pre-activations and zeros the rest.
       hidden = pre_activation.map { |value| value.positive? ? value : 0.0 }
       accumulate_output_gradients(gradients, hidden, output_gradient)
       hidden_gradient = backpropagate_hidden(pre_activation, output_gradient)
@@ -37,6 +38,7 @@ module NanoLLM
         gradient = output_dim.times.sum do |output_index|
           weights_output[hidden_index][output_index] * output_gradient[output_index]
         end
+        # ReLU's derivative blocks gradients for non-positive pre-activations.
         pre_activation[hidden_index].positive? ? gradient : 0.0
       end
     end
@@ -109,6 +111,7 @@ module NanoLLM
     end
 
     def forward_vector(input)
+      # Apply ReLU to the hidden layer before the output projection.
       hidden = hidden_pre_activation(input).map { |value| value.positive? ? value : 0.0 }
       Array.new(output_dim) do |j|
         sum = 0

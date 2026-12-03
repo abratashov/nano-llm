@@ -6,43 +6,6 @@ require_relative '../../lib/core/math'
 class MathFunctionsTest < Minitest::Test
   include NanoLLM::MathFunctions
 
-  def test_relu
-    assert_equal 0.0, relu(-3)
-    assert_equal 0.0, relu(0)
-    assert_equal 5, relu(5)
-  end
-
-  def test_relu_derivative
-    assert_equal 0.0, relu_derivative(-1)
-    assert_equal 0.0, relu_derivative(0)
-    assert_equal 1.0, relu_derivative(1)
-  end
-
-  def test_sigmoid
-    assert_in_delta 0.5, sigmoid(0), 1e-12
-    assert_operator sigmoid(-10), :>, 0
-    assert_operator sigmoid(10), :<, 1
-  end
-
-  def test_sigmoid_is_stable_for_large_values
-    assert_in_delta 1.0, sigmoid(1000), 1e-12
-    assert_in_delta 0.0, sigmoid(-1000), 1e-12
-  end
-
-  def test_sigmoid_derivative
-    assert_in_delta 0.25, sigmoid_derivative(0), 1e-12
-  end
-
-  def test_tanh
-    assert_in_delta 0.0, tanh(0), 1e-12
-    assert_in_delta 1.0, tanh(100), 1e-12
-    assert_in_delta(-1.0, tanh(-100), 1e-12)
-  end
-
-  def test_tanh_derivative
-    assert_in_delta 1.0, tanh_derivative(0), 1e-12
-  end
-
   def test_softmax_probabilities_sum_to_one
     probabilities = softmax([1.0, 2.0, 3.0])
     assert_in_delta 1.0, probabilities.sum, 1e-12
