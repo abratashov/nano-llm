@@ -1,5 +1,16 @@
 # nano-llm
 
+## Content
+
+- [Principles](#principles)
+- [Commands](#commands)
+- [Development](#development)
+- [Model building](#model-building)
+- [Model settings](#model-settings)
+- [Example](#example)
+- [Neural Networks Workshop](#neural-networks-workshop)
+- [Roadmap](#roadmap)
+
 A minimal LLM framework implemented from scratch in pure Ruby. The project explores the fundamentals of language models by implementing tokenization, embeddings, positional information, self-attention, Transformer blocks, training, and inference.
 
 ## Principles
@@ -109,6 +120,13 @@ Training history records the learning rate, optimizer steps, gradient norms, and
 ## Example
 
 See [nano-llm-lang](docs/nano_llm_lang.md) for an example of the framework running a tiny language model.
+
+## Neural Networks Workshop
+
+The [Neural Networks Workshop](docs/neural_networks_workshop.md) explains neural
+network fundamentals and walks through a from-scratch XOR example. The
+[Neural Network Cheat Sheet](docs/neural_network_cheat_sheet.md) summarizes the
+terms, equations, and training process.
 
 ## Roadmap
 

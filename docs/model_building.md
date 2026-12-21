@@ -1,5 +1,11 @@
 # Model building
 
+## Content
+
+- [Where the steps live](#where-the-steps-live)
+- [LLM Equation](#llm-equation)
+- [LLM Model Building (`bin/build`)](#llm-model-building-binbuild)
+
 Run `bin/build MODEL_NAME` to train a model from its source files under
 `artefacts/MODEL_NAME/`. The build reads `config.yml` and the train, validation,
 and test datasets under `data/`.

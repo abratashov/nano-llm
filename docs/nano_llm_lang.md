@@ -1,5 +1,11 @@
 # nano-llm-lang
 
+## Content
+
+- [Vocabulary](#vocabulary)
+- [Grammar](#grammar)
+- [Chat](#chat)
+
 This is a tiny LLM model that covers minimal vocabulary & grammar patterns that describe the nature.
 
 # Vocabulary
