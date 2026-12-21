@@ -6,8 +6,7 @@
 - [Debugging the Ruby Feed-Forward Example](#debugging-the-ruby-feed-forward-example)
 - [Online Tools](#online-tools)
 
-Neural Networks Explained: What They Are and How to Build One in Python
-https://www.freecodecamp.org/news/neural-networks-explained-simply-in-python
+[Neural Networks Explained: What They Are and How to Build One in Python (en)](https://www.freecodecamp.org/news/neural-networks-explained-simply-in-python)
 
 - [x] 1. What Is a Neural Network?
   - Study hours are important, and previous scores are slightly more important.

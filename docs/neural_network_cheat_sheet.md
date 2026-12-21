@@ -13,6 +13,12 @@
 
 A neural network is a machine learning model inspired by the human brain that learns patterns from data by adjusting connections (weights) between interconnected artificial neurons.
 
+## Sources
+
+- [Neural Networks Explained: What They Are and How to Build One in Python (en)](https://www.freecodecamp.org/news/neural-networks-explained-simply-in-python)
+- [Neural networks by 3Blue1Brown (en)](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi)
+- [Скрытый слой (ru)](https://www.youtube.com/@skrytyysloy)
+
 ## Basic Neural Network Terms
 
 - **Neuron** — a basic computational unit that receives inputs, processes them, and produces an output.
